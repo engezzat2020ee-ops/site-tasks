@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>متابعة مهام الموقع - النسخة الكاملة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+    }
+    .task-done {
+      opacity: 0.78;
+      background-color: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+    .task-done .task-title {
+      text-decoration: line-through;
+      color: #4b5563;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen py-6 px-4">
+  <div class="max-w-xl mx-auto">
+    <!-- رأس التطبيق -->
+    <header class="bg-slate-900 text-white rounded-2xl p-5 shadow-md mb-5">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold">متابعة مهام الموقع</h1>
+          <p class="text-slate-300 text-sm mt-1">توزيع المهام اليومية على المهندسين ومتابعة مدد التنفيذ</p>
+        </div>
+        <span class="bg-emerald-400 text-slate-950 text-xs font-bold px-3 py-1 rounded-full">
+          الخطوة 4: النسخة الكاملة ✓
+        </span>
+      </div>
+      <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2 flex-wrap text-xs text-slate-300">
+        <span id="saveStatus" class="text-emerald-400 font-medium">✓ الحفظ التلقائي + المسح بعد يومين مفعّلان</span>
+        <button
+          id="toggleListsBtn"
+          type="button"
+          class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+        >
+          ⚙️ إعداد قوائم الموقع (المهندسين / الأدوار / Parts)
+        </button>
+      </div>
+    </header>
+
+    <!-- قسم إدارة قوائم الموقع (المهندسين + الأدوار + الـ Parts) -->
+    <section id="listsPanel" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-amber-200 mb-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="text-base font-bold text-slate-800">إعداد قوائم الموقع (تُكتب مرة واحدة)</h2>
+        <button
+          id="closeListsBtn"
+          type="button"
+          class="text-xs text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
+        >
+          إغلاق ✕
+        </button>
+      </div>
+
+      <!-- تبويبات القوائم الثلاثة -->
+      <div class="grid grid-cols-3 gap-2 mb-3 bg-slate-100 p-1 rounded-xl">
+        <button
+          id="tabEngineers"
+          type="button"
+          class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer"
+        >
+          👷 المهندسين (<span id="engineersCount">0</span>)
+        </button>
+        <button
+          id="tabFloors"
+          type="button"
+          class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer"
+        >
+          🏢 الأدوار (<span id="floorsCount">0</span>)
+        </button>
+        <button
+          id="tabParts"
+          type="button"
+          class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer"
+        >
+          📐 الأجزاء (<span id="partsCount">0</span>)
+        </button>
+      </div>
+
+      <p id="listHelperText" class="text-xs text-slate-500 mb-2.5"></p>
+
+      <div class="space-y-2.5 mb-4">
+        <textarea
+          id="bulkListInput"
+          rows="2"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+        ></textarea>
+        <button
+          id="addListItemsBtn"
+          type="button"
+          class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer"
+        >
+          + إضافة للقائمة
+        </button>
+      </div>
+
+      <div>
+        <p id="savedListLabel" class="text-xs font-bold text-slate-600 mb-2">العناصر المحفوظة:</p>
+        <div id="listChips" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- نموذج إضافة مهمة جديدة -->
+    <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 mb-5">
+      <h2 class="text-base font-bold text-slate-800 mb-3">إضافة مهمة جديدة</h2>
+      <form id="taskForm" class="space-y-3" novalidate>
+        <div>
+          <label for="taskTitle" class="block text-sm font-medium text-slate-700 mb-1">اسم المهمة *</label>
+          <input
+            id="taskTitle"
+            type="text"
+            placeholder="مثال: استلام حدادة سقف الدور التاني"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="engineerSelect" class="block text-sm font-medium text-slate-700">المهندس المسؤول *</label>
+              <button
+                id="quickManageEngineersBtn"
+                type="button"
+                class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer"
+              >
+                + تعديل
+              </button>
+            </div>
+            <select
+              id="engineerSelect"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+            ></select>
+          </div>
+
+          <div>
+            <label for="taskPriority" class="block text-sm font-medium text-slate-700 mb-1">الأولوية</label>
+            <select
+              id="taskPriority"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+            >
+              <option value="normal">عادي</option>
+              <option value="urgent">عاجل</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- اختيار الدور والـ Part من قوائم منسدلة -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="floorSelect" class="block text-sm font-medium text-slate-700">الدور (Floor)</label>
+              <button
+                id="quickManageFloorsBtn"
+                type="button"
+                class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer"
+              >
+                + تعديل
+              </button>
+            </div>
+            <select
+              id="floorSelect"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+            ></select>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="partSelect" class="block text-sm font-medium text-slate-700">الجزء (Part)</label>
+              <button
+                id="quickManagePartsBtn"
+                type="button"
+                class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer"
+              >
+                + تعديل
+              </button>
+            </div>
+            <select
+              id="partSelect"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+            ></select>
+          </div>
+        </div>
+
+        <div>
+          <label for="taskNotes" class="block text-sm font-medium text-slate-700 mb-1">ملاحظات (اختياري)</label>
+          <textarea
+            id="taskNotes"
+            rows="2"
+            placeholder="مثال: التأكد من مطابقة التسليح للمخطط قبل الصب"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+          ></textarea>
+        </div>
+
+        <p id="formError" class="hidden text-sm text-red-600 font-medium"></p>
+
+        <button
+          type="submit"
+          class="w-full bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
+        >
+          + إضافة المهمة
+        </button>
+      </form>
+    </section>
+
+    <!-- ملخص سريع للعدد -->
+    <section class="grid grid-cols-3 gap-3 mb-5">
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm text-center">
+        <p class="text-xs text-slate-500">قيد التنفيذ</p>
+        <p id="pendingCount" class="text-2xl font-bold text-amber-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm text-center">
+        <p class="text-xs text-slate-500">عاجل مفتوح</p>
+        <p id="urgentCount" class="text-2xl font-bold text-red-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm text-center">
+        <p class="text-xs text-slate-500">Done (تُمسح بعد يومين)</p>
+        <p id="doneCount" class="text-2xl font-bold text-emerald-600 mt-0.5">0</p>
+      </div>
+    </section>
+
+    <!-- شريط البحث والفلترة السريع -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-slate-800">🔍 البحث والفلترة</h2>
+        <button
+          id="resetFiltersBtn"
+          type="button"
+          class="hidden text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer"
+        >
+          مسح الفلاتر ✕
+        </button>
+      </div>
+
+      <input
+        id="searchInput"
+        type="text"
+        placeholder="ابحث باسم المهمة أو الملاحظات..."
+        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+      />
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <select
+          id="filterEngineer"
+          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
+        ></select>
+        <select
+          id="filterFloor"
+          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
+        ></select>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="statusFilterAll" type="button" data-status="all" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">الكل</button>
+        <button id="statusFilterPending" type="button" data-status="pending" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">قيد التنفيذ</button>
+        <button id="statusFilterUrgent" type="button" data-status="urgent" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">عاجل فقط</button>
+        <button id="statusFilterDone" type="button" data-status="done" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">Done</button>
+      </div>
+    </section>
+
+    <!-- قائمة المهام -->
+    <section>
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="text-base font-bold text-slate-800">قائمة المهام الحالية</h2>
+        <span id="visibleCountLabel" class="text-xs text-slate-500 font-medium"></span>
+      </div>
+      <div id="taskList" class="space-y-3"></div>
+    </section>
+  </div>
+
+  <script>
+    // ثوابت التوقيت: يومين = 48 ساعة بالملي ثانية
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+    const TWO_DAYS_MS = 2 * ONE_DAY_MS;
+
+    // مفاتيح الحفظ التلقائي في ذاكرة المتصفح
+    const STORAGE_TASKS_KEY = "site_tasks_v3";
+    const STORAGE_ENGINEERS_KEY = "site_engineers_v3";
+    const STORAGE_FLOORS_KEY = "site_floors_v3";
+    const STORAGE_PARTS_KEY = "site_parts_v3";
+
+    const DEFAULT_ENGINEERS = [
+      "م. أحمد علي",
+      "م. سارة محمود",
+      "م. كريم طارق"
+    ];
+
+    const DEFAULT_FLOORS = [
+      "Basement",
+      "Ground Floor",
+      "1st Floor",
+      "2nd Floor",
+      "3rd Floor",
+      "Roof"
+    ];
+
+    const DEFAULT_PARTS = [
+      "Part 1",
+      "Part 2",
+      "Part 3",
+      "Part 4"
+    ];
+
+    const now = Date.now();
+    const DEFAULT_TASKS = [
+      {
+        id: 1,
+        title: "استلام نجارة أعمدة السقف",
+        engineer: "م. أحمد علي",
+        floor: "1st Floor",
+        part: "Part 3",
+        priority: "urgent",
+        notes: "التأكد من رأسية الأعمدة قبل الصب",
+        createdAt: now - (3 * ONE_DAY_MS),
+        done: false,
+        doneAt: null
+      },
+      {
+        id: 2,
+        title: "مراجعة مخطط الصرف الصحي",
+        engineer: "م. سارة محمود",
+        floor: "Basement",
+        part: "Part 1",
+        priority: "normal",
+        notes: "",
+        createdAt: now - ONE_DAY_MS,
+        done: false,
+        doneAt: null
+      }
+    ];
+
+    // دوال مساعدة للحفظ والاسترجاع بأمان
+    function loadFromStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : fallback;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    function saveToStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (err) {
+        // تجاهل الخطأ لو التخزين المحلي مقفول
+      }
+    }
+
+    // 1. الحالة (State)
+    let engineers = loadFromStorage(STORAGE_ENGINEERS_KEY, DEFAULT_ENGINEERS);
+    let floors = loadFromStorage(STORAGE_FLOORS_KEY, DEFAULT_FLOORS);
+    let parts = loadFromStorage(STORAGE_PARTS_KEY, DEFAULT_PARTS);
+    let tasks = loadFromStorage(STORAGE_TASKS_KEY, DEFAULT_TASKS);
+
+    let activeListTab = "engineers";
+    let statusFilter = "all"; // "all" | "pending" | "urgent" | "done"
+    let pendingDeleteId = null;
+
+    // 2. ربط عناصر الصفحة بالكود
+    const taskForm = document.getElementById("taskForm");
+    const taskTitleInput = document.getElementById("taskTitle");
+    const engineerSelect = document.getElementById("engineerSelect");
+    const floorSelect = document.getElementById("floorSelect");
+    const partSelect = document.getElementById("partSelect");
+    const taskPrioritySelect = document.getElementById("taskPriority");
+    const taskNotesInput = document.getElementById("taskNotes");
+    const formError = document.getElementById("formError");
+    const taskList = document.getElementById("taskList");
+    const pendingCount = document.getElementById("pendingCount");
+    const urgentCount = document.getElementById("urgentCount");
+    const doneCount = document.getElementById("doneCount");
+    const visibleCountLabel = document.getElementById("visibleCountLabel");
+
+    const listsPanel = document.getElementById("listsPanel");
+    const toggleListsBtn = document.getElementById("toggleListsBtn");
+    const closeListsBtn = document.getElementById("closeListsBtn");
+    const quickManageEngineersBtn = document.getElementById("quickManageEngineersBtn");
+    const quickManageFloorsBtn = document.getElementById("quickManageFloorsBtn");
+    const quickManagePartsBtn = document.getElementById("quickManagePartsBtn");
+
+    const tabEngineers = document.getElementById("tabEngineers");
+    const tabFloors = document.getElementById("tabFloors");
+    const tabParts = document.getElementById("tabParts");
+    const engineersCount = document.getElementById("engineersCount");
+    const floorsCount = document.getElementById("floorsCount");
+    const partsCount = document.getElementById("partsCount");
+    const listHelperText = document.getElementById("listHelperText");
+    const bulkListInput = document.getElementById("bulkListInput");
+    const addListItemsBtn = document.getElementById("addListItemsBtn");
+    const savedListLabel = document.getElementById("savedListLabel");
+    const listChips = document.getElementById("listChips");
+
+    const searchInput = document.getElementById("searchInput");
+    const filterEngineer = document.getElementById("filterEngineer");
+    const filterFloor = document.getElementById("filterFloor");
+    const resetFiltersBtn = document.getElementById("resetFiltersBtn");
+    const statusPills = [
+      document.getElementById("statusFilterAll"),
+      document.getElementById("statusFilterPending"),
+      document.getElementById("statusFilterUrgent"),
+      document.getElementById("statusFilterDone")
+    ];
+
+    // 3. دوال التواريخ والعدادات والحذف التلقائي
+    function formatArabicDate(timestamp) {
+      try {
+        return new Intl.DateTimeFormat("ar-EG", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(new Date(timestamp));
+      } catch (err) {
+        const d = new Date(timestamp);
+        return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+      }
+    }
+
+    function getOpenDaysCount(createdAt) {
+      const diffMs = Math.max(0, Date.now() - createdAt);
+      return Math.floor(diffMs / ONE_DAY_MS);
+    }
+
+    function formatOpenDaysText(days) {
+      if (days === 0) return "مفتوحة منذ اليوم (0 أيام)";
+      if (days === 1) return "مفتوحة منذ يوم واحد";
+      if (days === 2) return "مفتوحة منذ يومين";
+      if (days >= 3 && days <= 10) return `مفتوحة منذ ${days} أيام`;
+      return `مفتوحة منذ ${days} يوم`;
+    }
+
+    function formatRemainingDeleteTime(doneAt) {
+      const remainingMs = (doneAt + TWO_DAYS_MS) - Date.now();
+      if (remainingMs <= 0) return "سيتم الحذف الآن";
+
+      const totalHours = Math.ceil(remainingMs / (60 * 60 * 1000));
+      const days = Math.floor(totalHours / 24);
+      const hours = totalHours % 24;
+
+      if (days === 2) return "تُمسح تلقائيًا بعد يومين";
+      if (days === 1 && hours > 0) return `تُمسح تلقائيًا بعد يوم و${hours} ساعة`;
+      if (days === 1) return "تُمسح تلقائيًا بعد يوم واحد";
+      if (hours === 1) return "تُمسح تلقائيًا بعد ساعة واحدة";
+      return `تُمسح تلقائيًا بعد ${hours} ساعة`;
+    }
+
+    function cleanupExpiredTasks() {
+      const currentTime = Date.now();
+      const beforeLength = tasks.length;
+      tasks = tasks.filter(task => {
+        if (!task.done || !task.doneAt) return true;
+        return (currentTime - task.doneAt) < TWO_DAYS_MS;
+      });
+
+      if (tasks.length !== beforeLength) {
+        saveToStorage(STORAGE_TASKS_KEY, tasks);
+        return true;
+      }
+      return false;
+    }
+
+    // 4. إدارة القوائم الثابتة (المهندسين + الأدوار + الـ Parts)
+    function populateSelect(selectEl, items, placeholder, emptyPlaceholder) {
+      const prevValue = selectEl.value;
+      selectEl.innerHTML = "";
+
+      if (items.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = emptyPlaceholder;
+        selectEl.appendChild(opt);
+        return;
+      }
+
+      const firstOpt = document.createElement("option");
+      firstOpt.value = "";
+      firstOpt.textContent = placeholder;
+      selectEl.appendChild(firstOpt);
+
+      items.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item;
+        opt.textContent = item;
+        selectEl.appendChild(opt);
+      });
+
+      if (items.includes(prevValue)) {
+        selectEl.value = prevValue;
+      }
+    }
+
+    function getActiveListConfig() {
+      if (activeListTab === "floors") {
+        return {
+          items: floors,
+          storageKey: STORAGE_FLOORS_KEY,
+          helper: "اكتب أسماء الأدوار مرة واحدة (كل دور في سطر أو بينهم فاصلة) وهتختار منهم بضغطة واحدة.",
+          placeholder: "مثال:\n1st Floor\n2nd Floor\nRoof",
+          savedLabel: "الأدوار المحفوظة:",
+          setItems: (next) => { floors = next; }
+        };
+      }
+      if (activeListTab === "parts") {
+        return {
+          items: parts,
+          storageKey: STORAGE_PARTS_KEY,
+          helper: "اكتب أسماء الـ Parts مرة واحدة (كل Part في سطر أو بينهم فاصلة) وهتختار منهم فورًا.",
+          placeholder: "مثال:\nPart 1\nPart 2\nPart 3",
+          savedLabel: "الأجزاء (Parts) المحفوظة:",
+          setItems: (next) => { parts = next; }
+        };
+      }
+      return {
+        items: engineers,
+        storageKey: STORAGE_ENGINEERS_KEY,
+        helper: "اكتب أسماء المهندسين مرة واحدة (كل اسم في سطر أو بينهم فاصلة) وهتظهرلك دايمًا في القائمة المنسدلة.",
+        placeholder: "مثال:\nم. محمد سمير\nم. نهى عادل",
+        savedLabel: "المهندسون المحفوظون:",
+        setItems: (next) => { engineers = next; }
+      };
+    }
+
+    function renderAllLists() {
+      engineersCount.textContent = engineers.length;
+      floorsCount.textContent = floors.length;
+      partsCount.textContent = parts.length;
+
+      populateSelect(engineerSelect, engineers, "اختر المهندس المسؤول...", "أضف أسماء المهندسين أولاً...");
+      populateSelect(floorSelect, floors, "اختر الدور (اختياري)...", "أضف الأدوار من الإعدادات...");
+      populateSelect(partSelect, parts, "اختر Part (اختياري)...", "أضف الأجزاء من الإعدادات...");
+
+      // تحديث قوائم الفلترة أيضًا
+      populateSelect(filterEngineer, engineers, "كل المهندسين", "كل المهندسين");
+      populateSelect(filterFloor, floors, "كل الأدوار", "كل الأدوار");
+
+      const tabs = [
+        { key: "engineers", el: tabEngineers },
+        { key: "floors", el: tabFloors },
+        { key: "parts", el: tabParts }
+      ];
+      tabs.forEach(({ key, el }) => {
+        if (key === activeListTab) {
+          el.className = "text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer bg-white text-slate-900 shadow-sm";
+        } else {
+          el.className = "text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer text-slate-500 hover:text-slate-800";
+        }
+      });
+
+      const cfg = getActiveListConfig();
+      listHelperText.textContent = cfg.helper;
+      bulkListInput.placeholder = cfg.placeholder;
+      savedListLabel.textContent = cfg.savedLabel;
+
+      listChips.innerHTML = "";
+      if (cfg.items.length === 0) {
+        listChips.innerHTML = `<span class="text-xs text-slate-400">لا توجد عناصر محفوظة في هذه القائمة بعد.</span>`;
+        return;
+      }
+
+      cfg.items.forEach(item => {
+        const chip = document.createElement("span");
+        chip.className = "inline-flex items-center gap-1.5 bg-slate-100 text-slate-800 text-xs font-medium px-3 py-1.5 rounded-full border border-slate-200";
+
+        const label = document.createElement("span");
+        label.textContent = item;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "text-slate-400 hover:text-red-600 font-bold cursor-pointer leading-none";
+        removeBtn.textContent = "×";
+        removeBtn.title = "حذف";
+        removeBtn.addEventListener("click", () => {
+          const updated = cfg.items.filter(x => x !== item);
+          cfg.setItems(updated);
+          saveToStorage(cfg.storageKey, updated);
+          renderAllLists();
+          renderTasks();
+        });
+
+        chip.appendChild(label);
+        chip.appendChild(removeBtn);
+        listChips.appendChild(chip);
+      });
+    }
+
+    function addBulkListItems() {
+      const raw = bulkListInput.value;
+      if (!raw.trim()) return;
+
+      const cfg = getActiveListConfig();
+      const newItems = raw
+        .split(/[\n,،]+/)
+        .map(item => item.trim())
+        .filter(item => item.length > 0);
+
+      const updated = [...cfg.items];
+      let added = false;
+      newItems.forEach(item => {
+        if (!updated.includes(item)) {
+          updated.push(item);
+          added = true;
+        }
+      });
+
+      if (added) {
+        cfg.setItems(updated);
+        saveToStorage(cfg.storageKey, updated);
+        renderAllLists();
+      }
+
+      bulkListInput.value = "";
+      bulkListInput.focus();
+    }
+
+    function openListsPanel(tabName = null) {
+      if (tabName) {
+        activeListTab = tabName;
+        renderAllLists();
+        listsPanel.classList.remove("hidden");
+        bulkListInput.focus();
+        return;
+      }
+      listsPanel.classList.toggle("hidden");
+      if (!listsPanel.classList.contains("hidden")) {
+        renderAllLists();
+      }
+    }
+
+    // 5. تحديث أزرار الفلترة وتصفية المهام
+    function renderFilterPills() {
+      statusPills.forEach(btn => {
+        const isActive = btn.dataset.status === statusFilter;
+        btn.className = isActive
+          ? "status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer bg-slate-900 text-white"
+          : "status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200";
+      });
+
+      const hasActiveFilter =
+        searchInput.value.trim() !== "" ||
+        filterEngineer.value !== "" ||
+        filterFloor.value !== "" ||
+        statusFilter !== "all";
+
+      if (hasActiveFilter) {
+        resetFiltersBtn.classList.remove("hidden");
+      } else {
+        resetFiltersBtn.classList.add("hidden");
+      }
+    }
+
+    function getFilteredTasks() {
+      const query = searchInput.value.trim().toLowerCase();
+      const selectedEng = filterEngineer.value;
+      const selectedFloor = filterFloor.value;
+
+      return tasks.filter(task => {
+        if (statusFilter === "pending" && task.done) return false;
+        if (statusFilter === "done" && !task.done) return false;
+        if (statusFilter === "urgent" && (task.done || task.priority !== "urgent")) return false;
+        if (selectedEng && task.engineer !== selectedEng) return false;
+        if (selectedFloor && task.floor !== selectedFloor) return false;
+        if (query) {
+          const haystack = `${task.title} ${task.notes || ""} ${task.engineer} ${task.floor || ""} ${task.part || ""}`.toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      });
+    }
+
+    // 6. عرض المهام مع البحث والفلترة وزر الحذف اليدوي
+    function renderTasks() {
+      cleanupExpiredTasks();
+      renderFilterPills();
+
+      const pending = tasks.filter(t => !t.done).length;
+      const urgent = tasks.filter(t => !t.done && t.priority === "urgent").length;
+      const done = tasks.filter(t => t.done).length;
+
+      pendingCount.textContent = pending;
+      urgentCount.textContent = urgent;
+      doneCount.textContent = done;
+
+      const visibleTasks = getFilteredTasks();
+      visibleCountLabel.textContent = `عرض ${visibleTasks.length} من ${tasks.length} مهمة`;
+
+      taskList.innerHTML = "";
+
+      if (tasks.length === 0) {
+        taskList.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 text-center text-slate-500 border border-dashed border-slate-300">
+            لا توجد مهام حاليًا. أضف أول مهمة من النموذج بالأعلى.
+          </div>
+        `;
+        return;
+      }
+
+      if (visibleTasks.length === 0) {
+        taskList.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 text-center text-slate-500 border border-dashed border-slate-300">
+            لا توجد مهام مطابقة للبحث أو الفلتر الحالي.
+          </div>
+        `;
+        return;
+      }
+
+      visibleTasks.forEach(task => {
+        const card = document.createElement("div");
+        const urgentBorder = !task.done && task.priority === "urgent" ? "border-r-4 border-r-red-500" : "";
+        card.className = `bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-start justify-between gap-3 transition-all ${urgentBorder} ${task.done ? "task-done" : ""}`;
+
+        const infoDiv = document.createElement("div");
+        infoDiv.className = "min-w-0 flex-1";
+
+        const headerRow = document.createElement("div");
+        headerRow.className = "flex items-center gap-2 flex-wrap";
+
+        const titleEl = document.createElement("h3");
+        titleEl.className = "task-title font-bold text-slate-800 text-base break-words";
+        titleEl.textContent = task.title;
+        headerRow.appendChild(titleEl);
+
+        if (task.priority === "urgent") {
+          const urgentBadge = document.createElement("span");
+          urgentBadge.className = "text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-md font-bold";
+          urgentBadge.textContent = "عاجل";
+          headerRow.appendChild(urgentBadge);
+        }
+
+        const metaDiv = document.createElement("div");
+        metaDiv.className = "flex items-center gap-2 mt-2 flex-wrap";
+
+        const engBadge = document.createElement("span");
+        engBadge.className = "text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-medium";
+        engBadge.textContent = `👷 ${task.engineer}`;
+        metaDiv.appendChild(engBadge);
+
+        const locationParts = [task.floor, task.part].filter(Boolean);
+        if (locationParts.length > 0) {
+          const locBadge = document.createElement("span");
+          locBadge.className = "text-xs bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg font-medium";
+          locBadge.textContent = `📍 ${locationParts.join(" - ")}`;
+          metaDiv.appendChild(locBadge);
+        }
+
+        const statusBadge = document.createElement("span");
+        statusBadge.className = task.done
+          ? "text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg font-bold"
+          : "text-xs bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg font-bold";
+        statusBadge.textContent = task.done ? "تم التنفيذ ✓" : "قيد التنفيذ";
+        metaDiv.appendChild(statusBadge);
+
+        // شريط التواريخ والعداد
+        const timeDiv = document.createElement("div");
+        timeDiv.className = "flex items-center gap-2 mt-2 flex-wrap text-xs";
+
+        const createdTimestamp = task.createdAt || Date.now();
+        const createdBadge = document.createElement("span");
+        createdBadge.className = "text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md";
+        createdBadge.textContent = `📅 تاريخ الإنشاء: ${formatArabicDate(createdTimestamp)}`;
+        timeDiv.appendChild(createdBadge);
+
+        if (!task.done) {
+          const openDays = getOpenDaysCount(createdTimestamp);
+          const daysBadge = document.createElement("span");
+          daysBadge.className = openDays >= 3
+            ? "bg-orange-100 text-orange-800 font-bold px-2 py-0.5 rounded-md"
+            : "bg-slate-100 text-slate-700 font-medium px-2 py-0.5 rounded-md";
+          daysBadge.textContent = `⏱️ ${formatOpenDaysText(openDays)}`;
+          timeDiv.appendChild(daysBadge);
+        } else if (task.doneAt) {
+          const deleteBadge = document.createElement("span");
+          deleteBadge.className = "bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium px-2 py-0.5 rounded-md";
+          deleteBadge.textContent = `⏳ ${formatRemainingDeleteTime(task.doneAt)}`;
+          timeDiv.appendChild(deleteBadge);
+        }
+
+        infoDiv.appendChild(headerRow);
+        infoDiv.appendChild(metaDiv);
+        infoDiv.appendChild(timeDiv);
+
+        if (task.notes) {
+          const notesEl = document.createElement("p");
+          notesEl.className = "text-xs text-slate-600 bg-slate-50 rounded-lg px-2.5 py-1.5 mt-2 border border-slate-100";
+          notesEl.textContent = `📝 ${task.notes}`;
+          infoDiv.appendChild(notesEl);
+        }
+
+        // عمود الأزرار (Done + حذف يدوي بتأكيد مدمج)
+        const actionsDiv = document.createElement("div");
+        actionsDiv.className = "shrink-0 flex flex-col items-end gap-2";
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = task.done
+          ? "w-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition-colors cursor-pointer"
+          : "w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer";
+        toggleBtn.textContent = task.done ? "تراجع" : "Done ✓";
+        toggleBtn.addEventListener("click", () => toggleTask(task.id));
+        actionsDiv.appendChild(toggleBtn);
+
+        if (pendingDeleteId === task.id) {
+          const confirmWrap = document.createElement("div");
+          confirmWrap.className = "flex items-center gap-1";
+
+          const confirmBtn = document.createElement("button");
+          confirmBtn.type = "button";
+          confirmBtn.className = "bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+          confirmBtn.textContent = "تأكيد";
+          confirmBtn.addEventListener("click", () => deleteTask(task.id));
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold px-2 py-1 rounded-lg cursor-pointer";
+          cancelBtn.textContent = "إلغاء";
+          cancelBtn.addEventListener("click", () => {
+            pendingDeleteId = null;
+            renderTasks();
+          });
+
+          confirmWrap.appendChild(confirmBtn);
+          confirmWrap.appendChild(cancelBtn);
+          actionsDiv.appendChild(confirmWrap);
+        } else {
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "text-xs text-slate-400 hover:text-red-600 font-medium px-2 py-1 rounded-lg transition-colors cursor-pointer";
+          deleteBtn.textContent = "🗑️ حذف";
+          deleteBtn.addEventListener("click", () => {
+            pendingDeleteId = task.id;
+            renderTasks();
+          });
+          actionsDiv.appendChild(deleteBtn);
+        }
+
+        card.appendChild(infoDiv);
+        card.appendChild(actionsDiv);
+        taskList.appendChild(card);
+      });
+    }
+
+    // 7. تبديل الحالة والحذف اليدوي وإضافة مهمة
+    function toggleTask(id) {
+      pendingDeleteId = null;
+      tasks = tasks.map(task => {
+        if (task.id !== id) return task;
+        const nextDone = !task.done;
+        return {
+          ...task,
+          done: nextDone,
+          doneAt: nextDone ? Date.now() : null
+        };
+      });
+      saveToStorage(STORAGE_TASKS_KEY, tasks);
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      pendingDeleteId = null;
+      tasks = tasks.filter(task => task.id !== id);
+      saveToStorage(STORAGE_TASKS_KEY, tasks);
+      renderTasks();
+    }
+
+    taskForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const title = taskTitleInput.value.trim();
+      const engineer = engineerSelect.value;
+      const floor = floorSelect.value;
+      const part = partSelect.value;
+      const priority = taskPrioritySelect.value;
+      const notes = taskNotesInput.value.trim();
+
+      if (!title || !engineer) {
+        formError.textContent = "من فضلك اكتب اسم المهمة واختر المهندس المسؤول.";
+        formError.classList.remove("hidden");
+        return;
+      }
+
+      formError.classList.add("hidden");
+
+      tasks.unshift({
+        id: Date.now(),
+        title,
+        engineer,
+        floor,
+        part,
+        priority,
+        notes,
+        createdAt: Date.now(),
+        done: false,
+        doneAt: null
+      });
+
+      saveToStorage(STORAGE_TASKS_KEY, tasks);
+
+      taskTitleInput.value = "";
+      taskNotesInput.value = "";
+      taskPrioritySelect.value = "normal";
+      taskTitleInput.focus();
+
+      renderTasks();
+    });
+
+    // أحداث إدارة القوائم
+    toggleListsBtn.addEventListener("click", () => openListsPanel());
+    closeListsBtn.addEventListener("click", () => listsPanel.classList.add("hidden"));
+    quickManageEngineersBtn.addEventListener("click", () => openListsPanel("engineers"));
+    quickManageFloorsBtn.addEventListener("click", () => openListsPanel("floors"));
+    quickManagePartsBtn.addEventListener("click", () => openListsPanel("parts"));
+
+    tabEngineers.addEventListener("click", () => { activeListTab = "engineers"; renderAllLists(); });
+    tabFloors.addEventListener("click", () => { activeListTab = "floors"; renderAllLists(); });
+    tabParts.addEventListener("click", () => { activeListTab = "parts"; renderAllLists(); });
+    addListItemsBtn.addEventListener("click", addBulkListItems);
+
+    // أحداث البحث والفلترة
+    searchInput.addEventListener("input", renderTasks);
+    filterEngineer.addEventListener("change", renderTasks);
+    filterFloor.addEventListener("change", renderTasks);
+    statusPills.forEach(btn => {
+      btn.addEventListener("click", () => {
+        statusFilter = btn.dataset.status;
+        renderTasks();
+      });
+    });
+    resetFiltersBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      filterEngineer.value = "";
+      filterFloor.value = "";
+      statusFilter = "all";
+      renderTasks();
+    });
+
+    // تحديث تلقائي كل دقيقة لفحص الحذف بعد 48 ساعة وتحديث عدادات الوقت
+    let autoCleanupTimer = null;
+    if (autoCleanupTimer) clearInterval(autoCleanupTimer);
+    autoCleanupTimer = setInterval(renderTasks, 60 * 1000);
+
+    // تشغيل العرض الأولي عند فتح الصفحة
+    renderAllLists();
+    renderTasks();
+  </script>
+</body>
+</html>
