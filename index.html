@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>متابعة مهام الموقع - النسخة الكاملة</title>
+  <title>متابعة مهام الموقع</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مهام الموقع" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     body {
@@ -30,18 +37,27 @@
           <p class="text-slate-300 text-sm mt-1">توزيع المهام اليومية على المهندسين ومتابعة مدد التنفيذ</p>
         </div>
         <span class="bg-emerald-400 text-slate-950 text-xs font-bold px-3 py-1 rounded-full">
-          الخطوة 4: النسخة الكاملة ✓
+          تطبيق PWA جاهز ✓
         </span>
       </div>
       <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2 flex-wrap text-xs text-slate-300">
         <span id="saveStatus" class="text-emerald-400 font-medium">✓ الحفظ التلقائي + المسح بعد يومين مفعّلان</span>
-        <button
-          id="toggleListsBtn"
-          type="button"
-          class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-        >
-          ⚙️ إعداد قوائم الموقع (المهندسين / الأدوار / Parts)
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button
+            id="installAppBtn"
+            type="button"
+            class="hidden bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+          >
+            📲 تثبيت التطبيق على الموبايل
+          </button>
+          <button
+            id="toggleListsBtn"
+            type="button"
+            class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+          >
+            ⚙️ إعداد قوائم الموقع (المهندسين / الأدوار / Parts)
+          </button>
+        </div>
       </div>
     </header>
 
@@ -943,6 +959,46 @@
     let autoCleanupTimer = null;
     if (autoCleanupTimer) clearInterval(autoCleanupTimer);
     autoCleanupTimer = setInterval(renderTasks, 60 * 1000);
+
+    
+    // دعم تثبيت التطبيق على الموبايل (PWA Install Prompt)
+    let deferredInstallPrompt = null;
+    const installAppBtn = document.getElementById("installAppBtn");
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installAppBtn) {
+        installAppBtn.classList.remove("hidden");
+      }
+    });
+
+    if (installAppBtn) {
+      installAppBtn.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        try {
+          await deferredInstallPrompt.userChoice;
+        } catch (err) {}
+        deferredInstallPrompt = null;
+        installAppBtn.classList.add("hidden");
+      });
+    }
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      if (installAppBtn) {
+        installAppBtn.classList.add("hidden");
+      }
+    });
+
+    
+    // تسجيل Service Worker لتفعيل تثبيت التطبيق (PWA) على GitHub Pages
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
 
     // تشغيل العرض الأولي عند فتح الصفحة
     renderAllLists();
