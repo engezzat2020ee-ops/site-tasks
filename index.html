@@ -35,7 +35,7 @@
       <div class="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 class="text-xl sm:text-2xl font-bold">متابعة مهام الموقع</h1>
-          <p class="text-slate-300 text-sm mt-1">توزيع المهام اليومية وأرشيف محاضر اجتماعات الموقع</p>
+          <p class="text-slate-300 text-sm mt-1">مهام الموقع، محاضر الاجتماعات، وألبوم صور الموقع</p>
         </div>
         <span class="bg-emerald-400 text-slate-950 text-xs font-bold px-3 py-1 rounded-full">
           تطبيق PWA جاهز ✓
@@ -56,7 +56,7 @@
             type="button"
             class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
           >
-            ⚙️ قوائم الموقع (المهندسين / الأدوار / Parts)
+            ⚙️ قوائم الموقع (المهندسين / الأدوار / Parts / الأنظمة)
           </button>
           <button
             id="toggleBackupBtn"
@@ -69,23 +69,31 @@
       </div>
     </header>
 
-    <!-- تبويبات التنقل الرئيسية (المهام / اجتماعات الموقع) -->
-    <nav class="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 mb-5">
+    <!-- تبويبات التنقل الرئيسية (المهام / الاجتماعات / ألبوم صور) -->
+    <nav class="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 mb-5">
       <button
         id="mainTabTasks"
         type="button"
-        class="py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+        class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
       >
-        <span>📋 مهام الموقع</span>
-        <span id="navPendingBadge" class="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">0</span>
+        <span>📋 المهام</span>
+        <span id="navPendingBadge" class="text-[11px] px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950">0</span>
       </button>
       <button
         id="mainTabMeetings"
         type="button"
-        class="py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+        class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
       >
-        <span>📁 اجتماعات الموقع</span>
-        <span id="navMeetingsBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
+        <span>📁 الاجتماعات</span>
+        <span id="navMeetingsBadge" class="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
+      </button>
+      <button
+        id="mainTabPhotos"
+        type="button"
+        class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+      >
+        <span>📷 ألبوم صور</span>
+        <span id="navPhotosBadge" class="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
       </button>
     </nav>
 
@@ -102,7 +110,7 @@
         </button>
       </div>
       <p class="text-xs text-slate-500 mb-3.5 leading-relaxed">
-        حمّل ملف JSON واحد يحتوي على كل مهامك، وقوائم المهندسين والأدوار والأجزاء، ومحاضر الاجتماعات بملفات الـ PDF بتاعتها — وتقدر تستعيده في أي وقت أو على أي موبايل تاني.
+        حمّل ملف JSON واحد يحتوي على كل مهامك، وقوائم الموقع، ومحاضر الاجتماعات (PDF)، وألبوم صور الموقع — وتقدر تستعيده في أي وقت أو على أي موبايل تاني.
       </p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -139,7 +147,7 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-3 gap-2 mb-3 bg-slate-100 p-1 rounded-xl">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-3 bg-slate-100 p-1 rounded-xl">
         <button id="tabEngineers" type="button" class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer">
           👷 المهندسين (<span id="engineersCount">0</span>)
         </button>
@@ -148,6 +156,9 @@
         </button>
         <button id="tabParts" type="button" class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer">
           📐 الأجزاء (<span id="partsCount">0</span>)
+        </button>
+        <button id="tabSystems" type="button" class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer">
+          ⚡ الأنظمة (<span id="systemsCount">0</span>)
         </button>
       </div>
 
@@ -242,6 +253,20 @@
             <div id="partsPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
           </div>
 
+          <!-- اختيار متعدد للأنظمة (Systems) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="block text-sm font-medium text-slate-700">
+                النظام (System) — اختياري
+                <span id="selectedSystemsBadge" class="text-xs text-purple-700 font-bold mr-1"></span>
+              </span>
+              <button id="quickManageSystemsBtn" type="button" class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer">
+                + تعديل الأنظمة
+              </button>
+            </div>
+            <div id="systemsPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="taskPriority" class="block text-sm font-medium text-slate-700 mb-1">الأولوية</label>
@@ -320,6 +345,8 @@
         <div class="grid grid-cols-2 gap-2.5">
           <select id="filterEngineer" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
           <select id="filterFloor" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          <select id="filterPart" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          <select id="filterSystem" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
@@ -490,6 +517,179 @@
         <div id="meetingsList" class="space-y-3"></div>
       </section>
     </div>
+    <!-- ==================== القسم الثالث: ألبوم صور الموقع ==================== -->
+    <div id="photosView" class="hidden">
+      <!-- نموذج التقاط / إضافة أو تعديل صورة -->
+      <section id="photoFormSection" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 mb-5 transition-all">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 id="photoFormHeading" class="text-base font-bold text-slate-800">📷 إضافة صورة لموقع العمل</h2>
+          <button
+            id="cancelPhotoEditTopBtn"
+            type="button"
+            class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1 rounded-lg cursor-pointer"
+          >
+            إلغاء التعديل ✕
+          </button>
+        </div>
+
+        <form id="photoForm" class="space-y-4" novalidate>
+          <!-- أزرار الكاميرا المباشرة أو اختيار صورة -->
+          <div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label
+                for="photoCameraInput"
+                class="bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-bold py-3 px-4 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 text-center"
+              >
+                <span>📸 التقاط صورة بالكاميرا الآن</span>
+              </label>
+              <input id="photoCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+              <label
+                for="photoGalleryInput"
+                class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold py-3 px-4 rounded-xl border border-slate-300 transition-colors cursor-pointer flex items-center justify-center gap-2 text-center"
+              >
+                <span>🖼️ اختيار صورة من الجهاز</span>
+              </label>
+              <input id="photoGalleryInput" type="file" accept="image/*" class="hidden" />
+            </div>
+
+            <div id="photoPreviewWrap" class="hidden mt-3 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950">
+              <img id="photoPreviewImg" src="" alt="معاينة الصورة" class="w-full max-h-60 object-contain mx-auto" />
+              <span id="photoSizeBadge" class="absolute bottom-2 left-2 bg-slate-900/80 text-white text-[11px] font-medium px-2.5 py-1 rounded-lg"></span>
+            </div>
+            <p id="photoCompressStatus" class="hidden mt-1.5 text-xs text-emerald-700 font-medium"></p>
+          </div>
+
+          <!-- وصف بسيط للصورة -->
+          <div>
+            <label for="photoDescInput" class="block text-sm font-medium text-slate-700 mb-1">وصف بسيط للصورة *</label>
+            <input
+              id="photoDescInput"
+              type="text"
+              placeholder="مثال: تمديد مواسير الصرف قبل الردم - أو استلام حدادة الكمرة"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+            />
+          </div>
+
+          <!-- اختيار الدور (Floor) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="block text-sm font-medium text-slate-700">
+                الدور (Floor)
+                <span id="photoFloorsBadge" class="text-xs text-blue-700 font-bold mr-1"></span>
+              </span>
+              <button id="quickPhotoManageFloorsBtn" type="button" class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer">
+                + تعديل الأدوار
+              </button>
+            </div>
+            <div id="photoFloorsPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
+          </div>
+
+          <!-- اختيار الجزء (Part) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="block text-sm font-medium text-slate-700">
+                الجزء (Part)
+                <span id="photoPartsBadge" class="text-xs text-indigo-700 font-bold mr-1"></span>
+              </span>
+              <button id="quickPhotoManagePartsBtn" type="button" class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer">
+                + تعديل الأجزاء
+              </button>
+            </div>
+            <div id="photoPartsPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
+          </div>
+
+          <!-- اختيار النظام (System) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="block text-sm font-medium text-slate-700">
+                النظام (System)
+                <span id="photoSystemsBadge" class="text-xs text-purple-700 font-bold mr-1"></span>
+              </span>
+              <button id="quickPhotoManageSystemsBtn" type="button" class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer">
+                + تعديل الأنظمة
+              </button>
+            </div>
+            <div id="photoPartsSystemGap" class="hidden"></div>
+            <div id="photoSystemsPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
+          </div>
+
+          <p id="photoFormError" class="hidden text-sm text-red-600 font-medium"></p>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="submitPhotoBtn"
+              type="submit"
+              class="flex-1 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
+            >
+              + حفظ الصورة في الألبوم
+            </button>
+            <button
+              id="cancelPhotoEditBtn"
+              type="button"
+              class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
+            >
+              إلغاء
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- البحث والفلترة في ألبوم الصور -->
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">🔍 البحث في ألبوم الصور</h2>
+          <button id="resetPhotoFiltersBtn" type="button" class="hidden text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer">
+            مسح الفلاتر ✕
+          </button>
+        </div>
+
+        <input
+          id="photoSearchInput"
+          type="text"
+          placeholder="ابحث بوصف الصورة أو الدور أو الـ Part..."
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+        />
+
+        <div class="grid grid-cols-3 gap-2">
+          <select id="filterPhotoFloor" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          <select id="filterPhotoPart" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          <select id="filterPhotoSystem" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+        </div>
+      </section>
+
+      <!-- شبكة عرض الصور المحفوظة داخل التطبيق -->
+      <section>
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-base font-bold text-slate-800">صور الموقع المحفوظة</h2>
+          <span id="photosVisibleLabel" class="text-xs text-slate-500 font-medium"></span>
+        </div>
+        <div id="photosGrid" class="grid grid-cols-2 gap-3"></div>
+      </section>
+    </div>
+
+    <!-- نافذة عرض الصورة بالحجم الكامل داخل التطبيق مباشرة -->
+    <div id="photoLightbox" class="hidden fixed inset-0 z-50 bg-slate-950/90 p-4 flex items-center justify-center">
+      <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+        <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
+          <span id="lightboxDate" class="text-xs text-slate-300 font-medium"></span>
+          <button
+            id="closeLightboxBtn"
+            type="button"
+            class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+          >
+            إغلاق ✕
+          </button>
+        </div>
+        <div class="bg-slate-950 flex items-center justify-center max-h-[65vh] overflow-hidden">
+          <img id="lightboxImg" src="" alt="صورة الموقع" class="max-w-full max-h-[65vh] object-contain" />
+        </div>
+        <div class="p-4 space-y-2">
+          <p id="lightboxDesc" class="text-sm font-bold text-slate-800"></p>
+          <div id="lightboxBadges" class="flex items-center gap-1.5 flex-wrap"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -508,11 +708,13 @@
     const STORAGE_ENGINEERS_KEY = "site_engineers_v3";
     const STORAGE_FLOORS_KEY = "site_floors_v3";
     const STORAGE_PARTS_KEY = "site_parts_v3";
+    const STORAGE_SYSTEMS_KEY = "site_systems_v1";
     const STORAGE_MEETINGS_SEEDED_KEY = "site_meetings_seeded_v1";
 
     const DEFAULT_ENGINEERS = ["م. أحمد علي", "م. سارة محمود", "م. كريم طارق"];
     const DEFAULT_FLOORS = ["Basement", "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "Roof"];
     const DEFAULT_PARTS = ["Part 1", "Part 2", "Part 3", "Part 4"];
+    const DEFAULT_SYSTEMS = ["كهرباء", "تكييف (HVAC)", "حريق (FF)", "صرف وتغذية", "مدني / إنشائي", "تشطيبات"];
 
     const now = Date.now();
     const DEFAULT_TASKS = [
@@ -584,12 +786,16 @@
       const normalizedParts = Array.isArray(task.parts)
         ? task.parts
         : (task.part ? [task.part] : []);
+      const normalizedSystems = Array.isArray(task.systems)
+        ? task.systems
+        : (task.system ? [task.system] : []);
 
       return {
         ...task,
         engineers: normalizedEngineers,
         floors: normalizedFloors,
         parts: normalizedParts,
+        systems: normalizedSystems,
         createdAt: task.createdAt || Date.now(),
         done: Boolean(task.done),
         doneAt: task.done ? (task.doneAt || Date.now()) : null
@@ -598,8 +804,9 @@
 
     // ==================== IndexedDB لأرشيف المحاضر وملفات PDF ====================
     const DB_NAME = "SiteMeetingsDB";
-    const DB_VERSION = 1;
+    const DB_VERSION = 2;
     const MEETINGS_STORE = "meetings";
+    const PHOTOS_STORE = "photos";
     let dbInstance = null;
 
     function openMeetingsDB() {
@@ -614,6 +821,9 @@
             const db = e.target.result;
             if (!db.objectStoreNames.contains(MEETINGS_STORE)) {
               db.createObjectStore(MEETINGS_STORE, { keyPath: "id" });
+            }
+            if (!db.objectStoreNames.contains(PHOTOS_STORE)) {
+              db.createObjectStore(PHOTOS_STORE, { keyPath: "id" });
             }
           };
           req.onsuccess = (e) => {
@@ -696,11 +906,81 @@
       });
     }
 
+
+    function dbGetAllPhotos() {
+      return new Promise((resolve) => {
+        if (!dbInstance || !dbInstance.objectStoreNames.contains(PHOTOS_STORE)) {
+          resolve(null);
+          return;
+        }
+        try {
+          const tx = dbInstance.transaction(PHOTOS_STORE, "readonly");
+          const req = tx.objectStore(PHOTOS_STORE).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function dbPutPhoto(photo) {
+      return new Promise((resolve) => {
+        if (!dbInstance || !dbInstance.objectStoreNames.contains(PHOTOS_STORE)) {
+          resolve(false);
+          return;
+        }
+        try {
+          const tx = dbInstance.transaction(PHOTOS_STORE, "readwrite");
+          tx.objectStore(PHOTOS_STORE).put(photo);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
+    function dbDeletePhoto(id) {
+      return new Promise((resolve) => {
+        if (!dbInstance || !dbInstance.objectStoreNames.contains(PHOTOS_STORE)) {
+          resolve(false);
+          return;
+        }
+        try {
+          const tx = dbInstance.transaction(PHOTOS_STORE, "readwrite");
+          tx.objectStore(PHOTOS_STORE).delete(id);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
+    function dbClearPhotos() {
+      return new Promise((resolve) => {
+        if (!dbInstance || !dbInstance.objectStoreNames.contains(PHOTOS_STORE)) {
+          resolve(false);
+          return;
+        }
+        try {
+          const tx = dbInstance.transaction(PHOTOS_STORE, "readwrite");
+          tx.objectStore(PHOTOS_STORE).clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
     // ==================== الحالة (State) ====================
     let activeMainTab = "tasks"; // "tasks" | "meetings"
     let engineers = loadFromStorage(STORAGE_ENGINEERS_KEY, DEFAULT_ENGINEERS);
     let floors = loadFromStorage(STORAGE_FLOORS_KEY, DEFAULT_FLOORS);
     let parts = loadFromStorage(STORAGE_PARTS_KEY, DEFAULT_PARTS);
+    let systems = loadFromStorage(STORAGE_SYSTEMS_KEY, DEFAULT_SYSTEMS);
     let tasks = loadFromStorage(STORAGE_TASKS_KEY, DEFAULT_TASKS).map(normalizeTask);
     let meetings = [];
 
@@ -708,6 +988,7 @@
     let selectedEngineers = [];
     let selectedFloors = [];
     let selectedParts = [];
+    let selectedSystems = [];
     let editingTaskId = null;
     let activeListTab = "engineers";
     let statusFilter = "all";
@@ -730,6 +1011,9 @@
     const navMeetingsBadge = document.getElementById("navMeetingsBadge");
     const tasksView = document.getElementById("tasksView");
     const meetingsView = document.getElementById("meetingsView");
+    const mainTabPhotos = document.getElementById("mainTabPhotos");
+    const navPhotosBadge = document.getElementById("navPhotosBadge");
+    const photosView = document.getElementById("photosView");
 
     const taskFormSection = document.getElementById("taskFormSection");
     const formHeading = document.getElementById("formHeading");
@@ -738,9 +1022,11 @@
     const engineersPicker = document.getElementById("engineersPicker");
     const floorsPicker = document.getElementById("floorsPicker");
     const partsPicker = document.getElementById("partsPicker");
+    const systemsPicker = document.getElementById("systemsPicker");
     const selectedEngineersBadge = document.getElementById("selectedEngineersBadge");
     const selectedFloorsBadge = document.getElementById("selectedFloorsBadge");
     const selectedPartsBadge = document.getElementById("selectedPartsBadge");
+    const selectedSystemsBadge = document.getElementById("selectedSystemsBadge");
     const taskPrioritySelect = document.getElementById("taskPriority");
     const taskNotesInput = document.getElementById("taskNotes");
     const formError = document.getElementById("formError");
@@ -760,13 +1046,16 @@
     const quickManageEngineersBtn = document.getElementById("quickManageEngineersBtn");
     const quickManageFloorsBtn = document.getElementById("quickManageFloorsBtn");
     const quickManagePartsBtn = document.getElementById("quickManagePartsBtn");
+    const quickManageSystemsBtn = document.getElementById("quickManageSystemsBtn");
 
     const tabEngineers = document.getElementById("tabEngineers");
     const tabFloors = document.getElementById("tabFloors");
     const tabParts = document.getElementById("tabParts");
+    const tabSystems = document.getElementById("tabSystems");
     const engineersCount = document.getElementById("engineersCount");
     const floorsCount = document.getElementById("floorsCount");
     const partsCount = document.getElementById("partsCount");
+    const systemsCount = document.getElementById("systemsCount");
     const listHelperText = document.getElementById("listHelperText");
     const bulkListInput = document.getElementById("bulkListInput");
     const addListItemsBtn = document.getElementById("addListItemsBtn");
@@ -776,6 +1065,8 @@
     const searchInput = document.getElementById("searchInput");
     const filterEngineer = document.getElementById("filterEngineer");
     const filterFloor = document.getElementById("filterFloor");
+    const filterPart = document.getElementById("filterPart");
+    const filterSystem = document.getElementById("filterSystem");
     const resetFiltersBtn = document.getElementById("resetFiltersBtn");
     const statusPills = [
       document.getElementById("statusFilterAll"),
@@ -808,24 +1099,24 @@
     const meetingsVisibleLabel = document.getElementById("meetingsVisibleLabel");
     const meetingsList = document.getElementById("meetingsList");
 
-    // ==================== التنقل بين التبويبين ====================
+    // ==================== التنقل بين التبويبات الثلاثة ====================
     function switchMainTab(tab) {
       activeMainTab = tab;
-      if (tab === "tasks") {
-        tasksView.classList.remove("hidden");
-        meetingsView.classList.add("hidden");
-        mainTabTasks.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 bg-slate-900 text-white shadow-sm";
-        mainTabMeetings.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100";
-      } else {
-        tasksView.classList.add("hidden");
-        meetingsView.classList.remove("hidden");
-        mainTabMeetings.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 bg-slate-900 text-white shadow-sm";
-        mainTabTasks.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100";
-      }
+      const activeCls = "py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-sm";
+      const idleCls = "py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100";
+
+      tasksView.classList.toggle("hidden", tab !== "tasks");
+      meetingsView.classList.toggle("hidden", tab !== "meetings");
+      photosView.classList.toggle("hidden", tab !== "photos");
+
+      mainTabTasks.className = tab === "tasks" ? activeCls : idleCls;
+      mainTabMeetings.className = tab === "meetings" ? activeCls : idleCls;
+      mainTabPhotos.className = tab === "photos" ? activeCls : idleCls;
     }
 
     mainTabTasks.addEventListener("click", () => switchMainTab("tasks"));
     mainTabMeetings.addEventListener("click", () => switchMainTab("meetings"));
+    mainTabPhotos.addEventListener("click", () => switchMainTab("photos"));
 
     // ==================== دوال مساعدة للتاريخ والوقت ====================
     function formatArabicDate(timestamp) {
@@ -955,6 +1246,18 @@
         }
       );
 
+      renderMultiPicker(
+        systemsPicker, systems, selectedSystems, selectedSystemsBadge,
+        "bg-purple-600 text-white border-purple-600 shadow-sm",
+        "أضف الأنظمة من زر (+ تعديل الأنظمة)",
+        (item) => {
+          selectedSystems = selectedSystems.includes(item)
+            ? selectedSystems.filter(x => x !== item)
+            : [...selectedSystems, item];
+          renderFormPickers();
+        }
+      );
+
       // أزرار إضافة سريعة لأسماء المهندسين في خانة حضور الاجتماع
       meetingAttendeesQuickPick.innerHTML = "";
       engineers.forEach(eng => {
@@ -1011,6 +1314,16 @@
           setItems: (next) => { parts = next; }
         };
       }
+      if (activeListTab === "systems") {
+        return {
+          items: systems,
+          storageKey: STORAGE_SYSTEMS_KEY,
+          helper: "اكتب أسماء الأنظمة مرة واحدة (كل نظام في سطر أو بينهم فاصلة).",
+          placeholder: "مثال:\nكهرباء\nتكييف (HVAC)\nحريق (FF)",
+          savedLabel: "الأنظمة المحفوظة:",
+          setItems: (next) => { systems = next; }
+        };
+      }
       return {
         items: engineers,
         storageKey: STORAGE_ENGINEERS_KEY,
@@ -1025,15 +1338,31 @@
       engineersCount.textContent = engineers.length;
       floorsCount.textContent = floors.length;
       partsCount.textContent = parts.length;
+      systemsCount.textContent = systems.length;
 
       populateSelect(filterEngineer, engineers, "كل المهندسين");
       populateSelect(filterFloor, floors, "كل الأدوار");
+      populateSelect(filterPart, parts, "كل الأجزاء");
+      populateSelect(filterSystem, systems, "كل الأنظمة");
+      if (typeof filterPhotoFloor !== "undefined" && filterPhotoFloor) {
+        populateSelect(filterPhotoFloor, floors, "كل الأدوار");
+      }
+      if (typeof filterPhotoPart !== "undefined" && filterPhotoPart) {
+        populateSelect(filterPhotoPart, parts, "كل الأجزاء");
+      }
+      if (typeof filterPhotoSystem !== "undefined" && filterPhotoSystem) {
+        populateSelect(filterPhotoSystem, systems, "كل الأنظمة");
+      }
       renderFormPickers();
+      if (typeof renderPhotoPickers === "function") {
+        renderPhotoPickers();
+      }
 
       const tabs = [
         { key: "engineers", el: tabEngineers },
         { key: "floors", el: tabFloors },
-        { key: "parts", el: tabParts }
+        { key: "parts", el: tabParts },
+        { key: "systems", el: tabSystems }
       ];
       tabs.forEach(({ key, el }) => {
         el.className = key === activeListTab
@@ -1117,6 +1446,7 @@
       selectedEngineers = [...task.engineers];
       selectedFloors = [...task.floors];
       selectedParts = [...task.parts];
+      selectedSystems = [...(task.systems || [])];
       taskPrioritySelect.value = task.priority || "normal";
       taskNotesInput.value = task.notes || "";
 
@@ -1139,6 +1469,7 @@
       selectedEngineers = [];
       selectedFloors = [];
       selectedParts = [];
+      selectedSystems = [];
       taskPrioritySelect.value = "normal";
       taskNotesInput.value = "";
       formError.classList.add("hidden");
@@ -1163,6 +1494,8 @@
         searchInput.value.trim() !== "" ||
         filterEngineer.value !== "" ||
         filterFloor.value !== "" ||
+        filterPart.value !== "" ||
+        filterSystem.value !== "" ||
         statusFilter !== "all";
       resetFiltersBtn.classList.toggle("hidden", !hasActiveFilter);
     }
@@ -1171,14 +1504,18 @@
       const query = searchInput.value.trim().toLowerCase();
       const selectedEng = filterEngineer.value;
       const selectedFlr = filterFloor.value;
+      const selectedPrt = filterPart.value;
+      const selectedSys = filterSystem.value;
       return tasks.filter(task => {
         if (statusFilter === "pending" && task.done) return false;
         if (statusFilter === "done" && !task.done) return false;
         if (statusFilter === "urgent" && (task.done || task.priority !== "urgent")) return false;
         if (selectedEng && !task.engineers.includes(selectedEng)) return false;
         if (selectedFlr && !task.floors.includes(selectedFlr)) return false;
+        if (selectedPrt && !task.parts.includes(selectedPrt)) return false;
+        if (selectedSys && !(task.systems || []).includes(selectedSys)) return false;
         if (query) {
-          const haystack = `${task.title} ${task.notes || ""} ${task.engineers.join(" ")} ${task.floors.join(" ")} ${task.parts.join(" ")}`.toLowerCase();
+          const haystack = `${task.title} ${task.notes || ""} ${task.engineers.join(" ")} ${task.floors.join(" ")} ${task.parts.join(" ")} ${(task.systems || []).join(" ")}`.toLowerCase();
           if (!haystack.includes(query)) return false;
         }
         return true;
@@ -1256,6 +1593,13 @@
           partBadge.className = "text-xs bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg font-medium";
           partBadge.textContent = `📐 ${task.parts.join("، ")}`;
           metaDiv.appendChild(partBadge);
+        }
+
+        if (task.systems && task.systems.length > 0) {
+          const sysBadge = document.createElement("span");
+          sysBadge.className = "text-xs bg-purple-50 text-purple-700 px-2.5 py-1 rounded-lg font-medium";
+          sysBadge.textContent = `⚡ ${task.systems.join("، ")}`;
+          metaDiv.appendChild(sysBadge);
         }
 
         const statusBadge = document.createElement("span");
@@ -1389,6 +1733,7 @@
           engineers: [...selectedEngineers],
           floors: [...selectedFloors],
           parts: [...selectedParts],
+          systems: [...selectedSystems],
           priority,
           notes
         } : task);
@@ -1399,6 +1744,7 @@
           engineers: [...selectedEngineers],
           floors: [...selectedFloors],
           parts: [...selectedParts],
+          systems: [...selectedSystems],
           priority,
           notes,
           createdAt: Date.now(),
@@ -1808,15 +2154,19 @@
     quickManageEngineersBtn.addEventListener("click", () => openListsPanel("engineers"));
     quickManageFloorsBtn.addEventListener("click", () => openListsPanel("floors"));
     quickManagePartsBtn.addEventListener("click", () => openListsPanel("parts"));
+    quickManageSystemsBtn.addEventListener("click", () => openListsPanel("systems"));
 
     tabEngineers.addEventListener("click", () => { activeListTab = "engineers"; renderAllLists(); });
     tabFloors.addEventListener("click", () => { activeListTab = "floors"; renderAllLists(); });
     tabParts.addEventListener("click", () => { activeListTab = "parts"; renderAllLists(); });
+    tabSystems.addEventListener("click", () => { activeListTab = "systems"; renderAllLists(); });
     addListItemsBtn.addEventListener("click", addBulkListItems);
 
     searchInput.addEventListener("input", renderTasks);
     filterEngineer.addEventListener("change", renderTasks);
     filterFloor.addEventListener("change", renderTasks);
+    filterPart.addEventListener("change", renderTasks);
+    filterSystem.addEventListener("change", renderTasks);
     statusPills.forEach(btn => {
       btn.addEventListener("click", () => { statusFilter = btn.dataset.status; renderTasks(); });
     });
@@ -1824,6 +2174,8 @@
       searchInput.value = "";
       filterEngineer.value = "";
       filterFloor.value = "";
+      filterPart.value = "";
+      filterSystem.value = "";
       statusFilter = "all";
       renderTasks();
     });
@@ -1875,6 +2227,13 @@
         }
       }
       renderMeetings();
+
+      const storedPhotos = await dbGetAllPhotos();
+      if (storedPhotos && storedPhotos.length > 0) {
+        photos = storedPhotos;
+      }
+      renderAllLists();
+      renderPhotos();
     }
 
     // ==================== النسخ الاحتياطي والاستعادة (JSON شامل PDF) ====================
@@ -1955,15 +2314,35 @@
           });
         }
 
+        const serializedPhotos = [];
+        for (const p of photos) {
+          let imageBase64 = null;
+          if (p.imageBlob) {
+            try { imageBase64 = await blobToBase64(p.imageBlob); } catch (err) { imageBase64 = null; }
+          }
+          serializedPhotos.push({
+            id: p.id,
+            description: p.description || "",
+            floors: Array.isArray(p.floors) ? p.floors : [],
+            parts: Array.isArray(p.parts) ? p.parts : [],
+            systems: Array.isArray(p.systems) ? p.systems : [],
+            createdAt: p.createdAt || Date.now(),
+            size: p.size || 0,
+            imageBase64
+          });
+        }
+
         const backupData = {
           app: "site-tasks-pwa",
-          version: 1,
+          version: 2,
           exportedAt: new Date().toISOString(),
           engineers,
           floors,
           parts,
+          systems,
           tasks,
-          meetings: serializedMeetings
+          meetings: serializedMeetings,
+          photos: serializedPhotos
         };
 
         const jsonStr = JSON.stringify(backupData, null, 2);
@@ -1978,7 +2357,7 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
 
-        showBackupMessage(`✓ تم تحميل النسخة الاحتياطية بنجاح (${tasks.length} مهمة، ${meetings.length} محضر).`);
+        showBackupMessage(`✓ تم تحميل النسخة الاحتياطية بنجاح (${tasks.length} مهمة، ${meetings.length} محضر، ${photos.length} صورة).`);
       } catch (err) {
         showBackupMessage("حدث خطأ أثناء تجهيز النسخة الاحتياطية. حاول مرة أخرى.", true);
       }
@@ -2002,11 +2381,13 @@
         if (Array.isArray(data.engineers)) engineers = data.engineers;
         if (Array.isArray(data.floors)) floors = data.floors;
         if (Array.isArray(data.parts)) parts = data.parts;
+        if (Array.isArray(data.systems)) systems = data.systems;
         tasks = data.tasks.map(normalizeTask);
 
         saveToStorage(STORAGE_ENGINEERS_KEY, engineers);
         saveToStorage(STORAGE_FLOORS_KEY, floors);
         saveToStorage(STORAGE_PARTS_KEY, parts);
+        saveToStorage(STORAGE_SYSTEMS_KEY, systems);
         saveToStorage(STORAGE_TASKS_KEY, tasks);
 
         if (Array.isArray(data.meetings)) {
@@ -2033,18 +2414,501 @@
           try { localStorage.setItem(STORAGE_MEETINGS_SEEDED_KEY, "1"); } catch (err) {}
         }
 
+        if (Array.isArray(data.photos)) {
+          const restoredPhotos = data.photos.map(p => ({
+            id: p.id || Date.now() + Math.floor(Math.random() * 1000),
+            description: p.description || "",
+            floors: Array.isArray(p.floors) ? p.floors : [],
+            parts: Array.isArray(p.parts) ? p.parts : [],
+            systems: Array.isArray(p.systems) ? p.systems : [],
+            createdAt: p.createdAt || Date.now(),
+            size: p.size || 0,
+            imageBlob: p.imageBase64 ? base64ToBlob(p.imageBase64, "image/jpeg") : null
+          }));
+          photos = restoredPhotos;
+          await dbClearPhotos();
+          for (const p of restoredPhotos) {
+            await dbPutPhoto(p);
+          }
+        }
+
         resetFormMode();
         resetMeetingForm();
+        resetPhotoForm();
         renderAllLists();
         renderTasks();
         renderMeetings();
+        renderPhotos();
 
-        showBackupMessage(`✓ تم استعادة النسخة الاحتياطية بنجاح (${tasks.length} مهمة، ${meetings.length} محضر)!`);
+        showBackupMessage(`✓ تم استعادة النسخة الاحتياطية بنجاح (${tasks.length} مهمة، ${meetings.length} محضر، ${photos.length} صورة)!`);
       } catch (err) {
         showBackupMessage("تعذّر قراءة ملف النسخة الاحتياطية — تأكد إن الملف بصيغة JSON سليمة.", true);
       } finally {
         importBackupInput.value = "";
       }
+    });
+
+    // ==================== منطق ألبوم صور الموقع (كاميرا + ضغط ذكي + عرض داخلي) ====================
+    let photos = [];
+    let photoSelectedFloors = [];
+    let photoSelectedParts = [];
+    let photoSelectedSystems = [];
+    let editingPhotoId = null;
+    let pendingDeletePhotoId = null;
+    let draftPhotoBlob = null;
+    let draftPhotoPreviewUrl = null;
+    let draftPhotoSize = 0;
+    let isCompressingPhoto = false;
+    let activeLightboxUrl = null;
+
+    const photoFormSection = document.getElementById("photoFormSection");
+    const photoFormHeading = document.getElementById("photoFormHeading");
+    const cancelPhotoEditTopBtn = document.getElementById("cancelPhotoEditTopBtn");
+    const photoForm = document.getElementById("photoForm");
+    const photoCameraInput = document.getElementById("photoCameraInput");
+    const photoGalleryInput = document.getElementById("photoGalleryInput");
+    const photoPreviewWrap = document.getElementById("photoPreviewWrap");
+    const photoPreviewImg = document.getElementById("photoPreviewImg");
+    const photoSizeBadge = document.getElementById("photoSizeBadge");
+    const photoCompressStatus = document.getElementById("photoCompressStatus");
+    const photoDescInput = document.getElementById("photoDescInput");
+    const photoFloorsPicker = document.getElementById("photoFloorsPicker");
+    const photoPartsPicker = document.getElementById("photoPartsPicker");
+    const photoSystemsPicker = document.getElementById("photoSystemsPicker");
+    const photoFloorsBadge = document.getElementById("photoFloorsBadge");
+    const photoPartsBadge = document.getElementById("photoPartsBadge");
+    const photoSystemsBadge = document.getElementById("photoSystemsBadge");
+    const quickPhotoManageFloorsBtn = document.getElementById("quickPhotoManageFloorsBtn");
+    const quickPhotoManagePartsBtn = document.getElementById("quickPhotoManagePartsBtn");
+    const quickPhotoManageSystemsBtn = document.getElementById("quickPhotoManageSystemsBtn");
+    const photoFormError = document.getElementById("photoFormError");
+    const submitPhotoBtn = document.getElementById("submitPhotoBtn");
+    const cancelPhotoEditBtn = document.getElementById("cancelPhotoEditBtn");
+
+    const photoSearchInput = document.getElementById("photoSearchInput");
+    const filterPhotoFloor = document.getElementById("filterPhotoFloor");
+    const filterPhotoPart = document.getElementById("filterPhotoPart");
+    const filterPhotoSystem = document.getElementById("filterPhotoSystem");
+    const resetPhotoFiltersBtn = document.getElementById("resetPhotoFiltersBtn");
+    const photosVisibleLabel = document.getElementById("photosVisibleLabel");
+    const photosGrid = document.getElementById("photosGrid");
+
+    const photoLightbox = document.getElementById("photoLightbox");
+    const closeLightboxBtn = document.getElementById("closeLightboxBtn");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxDate = document.getElementById("lightboxDate");
+    const lightboxDesc = document.getElementById("lightboxDesc");
+    const lightboxBadges = document.getElementById("lightboxBadges");
+
+    function compressImageFile(file, maxDim = 1280, quality = 0.78) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const tempUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(tempUrl);
+          canvas.toBlob((blob) => {
+            resolve(blob || file);
+          }, "image/jpeg", quality);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(tempUrl);
+          resolve(file);
+        };
+        img.src = tempUrl;
+      });
+    }
+
+    async function handlePhotoSelected(file) {
+      if (!file) return;
+      isCompressingPhoto = true;
+      photoCompressStatus.textContent = "⏳ جاري تجهيز وضغط الصورة للحفظ داخل التطبيق...";
+      photoCompressStatus.classList.remove("hidden");
+
+      const compressedBlob = await compressImageFile(file);
+      draftPhotoBlob = compressedBlob;
+      draftPhotoSize = compressedBlob.size;
+
+      if (draftPhotoPreviewUrl) URL.revokeObjectURL(draftPhotoPreviewUrl);
+      draftPhotoPreviewUrl = URL.createObjectURL(compressedBlob);
+
+      photoPreviewImg.src = draftPhotoPreviewUrl;
+      photoSizeBadge.textContent = formatFileSize(draftPhotoSize);
+      photoPreviewWrap.classList.remove("hidden");
+      photoCompressStatus.textContent = "✓ الصورة جاهزة للحفظ داخل ألبوم التطبيق.";
+      isCompressingPhoto = false;
+    }
+
+    photoCameraInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) handlePhotoSelected(f);
+      photoCameraInput.value = "";
+    });
+
+    photoGalleryInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) handlePhotoSelected(f);
+      photoGalleryInput.value = "";
+    });
+
+    function renderPhotoPickers() {
+      renderMultiPicker(
+        photoFloorsPicker, floors, photoSelectedFloors, photoFloorsBadge,
+        "bg-blue-600 text-white border-blue-600 shadow-sm",
+        "أضف الأدوار من زر (+ تعديل الأدوار)",
+        (item) => {
+          photoSelectedFloors = photoSelectedFloors.includes(item)
+            ? photoSelectedFloors.filter(x => x !== item)
+            : [...photoSelectedFloors, item];
+          renderPhotoPickers();
+        }
+      );
+
+      renderMultiPicker(
+        photoPartsPicker, parts, photoSelectedParts, photoPartsBadge,
+        "bg-indigo-600 text-white border-indigo-600 shadow-sm",
+        "أضف الأجزاء من زر (+ تعديل الأجزاء)",
+        (item) => {
+          photoSelectedParts = photoSelectedParts.includes(item)
+            ? photoSelectedParts.filter(x => x !== item)
+            : [...photoSelectedParts, item];
+          renderPhotoPickers();
+        }
+      );
+
+      renderMultiPicker(
+        photoSystemsPicker, systems, photoSelectedSystems, photoSystemsBadge,
+        "bg-purple-600 text-white border-purple-600 shadow-sm",
+        "أضف الأنظمة من زر (+ تعديل الأنظمة)",
+        (item) => {
+          photoSelectedSystems = photoSelectedSystems.includes(item)
+            ? photoSelectedSystems.filter(x => x !== item)
+            : [...photoSelectedSystems, item];
+          renderPhotoPickers();
+        }
+      );
+    }
+
+    function resetPhotoForm() {
+      editingPhotoId = null;
+      photoDescInput.value = "";
+      photoSelectedFloors = [];
+      photoSelectedParts = [];
+      photoSelectedSystems = [];
+      draftPhotoBlob = null;
+      draftPhotoSize = 0;
+      if (draftPhotoPreviewUrl) {
+        URL.revokeObjectURL(draftPhotoPreviewUrl);
+        draftPhotoPreviewUrl = null;
+      }
+      photoPreviewImg.src = "";
+      photoPreviewWrap.classList.add("hidden");
+      photoCompressStatus.classList.add("hidden");
+      photoFormError.classList.add("hidden");
+
+      photoFormHeading.textContent = "📷 إضافة صورة لموقع العمل";
+      submitPhotoBtn.textContent = "+ حفظ الصورة في الألبوم";
+      submitPhotoBtn.className = "flex-1 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer";
+      cancelPhotoEditBtn.classList.add("hidden");
+      cancelPhotoEditTopBtn.classList.add("hidden");
+      photoFormSection.classList.remove("ring-2", "ring-amber-400", "border-amber-300");
+      renderPhotoPickers();
+    }
+
+    function startEditPhoto(photo) {
+      editingPhotoId = photo.id;
+      pendingDeletePhotoId = null;
+
+      photoDescInput.value = photo.description || "";
+      photoSelectedFloors = Array.isArray(photo.floors) ? [...photo.floors] : [];
+      photoSelectedParts = Array.isArray(photo.parts) ? [...photo.parts] : [];
+      photoSelectedSystems = Array.isArray(photo.systems) ? [...photo.systems] : [];
+      draftPhotoBlob = photo.imageBlob || null;
+      draftPhotoSize = photo.size || 0;
+
+      if (draftPhotoPreviewUrl) URL.revokeObjectURL(draftPhotoPreviewUrl);
+      if (draftPhotoBlob) {
+        draftPhotoPreviewUrl = URL.createObjectURL(draftPhotoBlob);
+        photoPreviewImg.src = draftPhotoPreviewUrl;
+        photoSizeBadge.textContent = formatFileSize(draftPhotoSize);
+        photoPreviewWrap.classList.remove("hidden");
+      } else {
+        photoPreviewWrap.classList.add("hidden");
+      }
+      photoCompressStatus.classList.add("hidden");
+      photoFormError.classList.add("hidden");
+
+      photoFormHeading.textContent = "✏️ تعديل بيانات الصورة";
+      submitPhotoBtn.textContent = "💾 حفظ التعديلات";
+      submitPhotoBtn.className = "flex-1 bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer";
+      cancelPhotoEditBtn.classList.remove("hidden");
+      cancelPhotoEditTopBtn.classList.remove("hidden");
+      photoFormSection.classList.add("ring-2", "ring-amber-400", "border-amber-300");
+
+      renderPhotoPickers();
+      photoFormSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      photoDescInput.focus();
+    }
+
+    function openPhotoLightbox(photo) {
+      if (!photo.imageBlob) return;
+      if (activeLightboxUrl) URL.revokeObjectURL(activeLightboxUrl);
+      activeLightboxUrl = URL.createObjectURL(photo.imageBlob);
+      lightboxImg.src = activeLightboxUrl;
+      lightboxDate.textContent = `📅 ${formatArabicDate(photo.createdAt)}`;
+      lightboxDesc.textContent = photo.description || "بدون وصف";
+
+      lightboxBadges.innerHTML = "";
+      if (photo.floors && photo.floors.length > 0) {
+        const b = document.createElement("span");
+        b.className = "text-xs bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg font-medium";
+        b.textContent = `🏢 ${photo.floors.join("، ")}`;
+        lightboxBadges.appendChild(b);
+      }
+      if (photo.parts && photo.parts.length > 0) {
+        const b = document.createElement("span");
+        b.className = "text-xs bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg font-medium";
+        b.textContent = `📐 ${photo.parts.join("، ")}`;
+        lightboxBadges.appendChild(b);
+      }
+      if (photo.systems && photo.systems.length > 0) {
+        const b = document.createElement("span");
+        b.className = "text-xs bg-purple-50 text-purple-700 px-2.5 py-1 rounded-lg font-medium";
+        b.textContent = `⚡ ${photo.systems.join("، ")}`;
+        lightboxBadges.appendChild(b);
+      }
+      photoLightbox.classList.remove("hidden");
+    }
+
+    function closePhotoLightbox() {
+      photoLightbox.classList.add("hidden");
+      lightboxImg.src = "";
+      if (activeLightboxUrl) {
+        URL.revokeObjectURL(activeLightboxUrl);
+        activeLightboxUrl = null;
+      }
+    }
+
+    closeLightboxBtn.addEventListener("click", closePhotoLightbox);
+    photoLightbox.addEventListener("click", (e) => {
+      if (e.target === photoLightbox) closePhotoLightbox();
+    });
+
+    function renderPhotos() {
+      navPhotosBadge.textContent = photos.length;
+      const query = photoSearchInput.value.trim().toLowerCase();
+      const flr = filterPhotoFloor.value;
+      const prt = filterPhotoPart.value;
+      const sys = filterPhotoSystem.value;
+
+      const hasFilter = query !== "" || flr !== "" || prt !== "" || sys !== "";
+      resetPhotoFiltersBtn.classList.toggle("hidden", !hasFilter);
+
+      const sorted = [...photos].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const filtered = sorted.filter(p => {
+        if (flr && !(p.floors || []).includes(flr)) return false;
+        if (prt && !(p.parts || []).includes(prt)) return false;
+        if (sys && !(p.systems || []).includes(sys)) return false;
+        if (query) {
+          const hay = `${p.description || ""} ${(p.floors || []).join(" ")} ${(p.parts || []).join(" ")} ${(p.systems || []).join(" ")}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      photosVisibleLabel.textContent = `عرض ${filtered.length} من ${photos.length} صورة`;
+      photosGrid.innerHTML = "";
+
+      if (photos.length === 0) {
+        photosGrid.innerHTML = `<div class="col-span-2 bg-white rounded-2xl p-6 text-center text-slate-500 border border-dashed border-slate-300 text-sm">الألبوم فارغ حاليًا. اضغط على «📸 التقاط صورة بالكاميرا الآن» لتوثيق أول صورة من الموقع.</div>`;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        photosGrid.innerHTML = `<div class="col-span-2 bg-white rounded-2xl p-6 text-center text-slate-500 border border-dashed border-slate-300 text-sm">لا توجد صور مطابقة للبحث أو الفلتر الحالي.</div>`;
+        return;
+      }
+
+      filtered.forEach(photo => {
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 flex flex-col";
+
+        const imgBtn = document.createElement("button");
+        imgBtn.type = "button";
+        imgBtn.className = "w-full h-36 bg-slate-900 overflow-hidden relative cursor-pointer block";
+        if (photo.imageBlob) {
+          const thumbUrl = URL.createObjectURL(photo.imageBlob);
+          const imgEl = document.createElement("img");
+          imgEl.src = thumbUrl;
+          imgEl.alt = photo.description || "صورة الموقع";
+          imgEl.className = "w-full h-full object-cover hover:scale-105 transition-transform";
+          imgEl.onload = () => URL.revokeObjectURL(thumbUrl);
+          imgBtn.appendChild(imgEl);
+        }
+        imgBtn.addEventListener("click", () => openPhotoLightbox(photo));
+        card.appendChild(imgBtn);
+
+        const body = document.createElement("div");
+        body.className = "p-2.5 flex-1 flex flex-col justify-between gap-2";
+
+        const topText = document.createElement("div");
+        const descEl = document.createElement("p");
+        descEl.className = "text-xs font-bold text-slate-800 line-clamp-2 leading-snug";
+        descEl.textContent = photo.description || "بدون وصف";
+        topText.appendChild(descEl);
+
+        const tags = document.createElement("div");
+        tags.className = "flex items-center gap-1 flex-wrap mt-1.5";
+        if (photo.floors && photo.floors.length > 0) {
+          const fTag = document.createElement("span");
+          fTag.className = "text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-medium";
+          fTag.textContent = `🏢 ${photo.floors.join("، ")}`;
+          tags.appendChild(fTag);
+        }
+        if (photo.parts && photo.parts.length > 0) {
+          const pTag = document.createElement("span");
+          pTag.className = "text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-medium";
+          pTag.textContent = `📐 ${photo.parts.join("، ")}`;
+          tags.appendChild(pTag);
+        }
+        if (photo.systems && photo.systems.length > 0) {
+          const sTag = document.createElement("span");
+          sTag.className = "text-[10px] bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded font-medium";
+          sTag.textContent = `⚡ ${photo.systems.join("، ")}`;
+          tags.appendChild(sTag);
+        }
+        topText.appendChild(tags);
+
+        const dateEl = document.createElement("p");
+        dateEl.className = "text-[10px] text-slate-400 mt-1";
+        dateEl.textContent = `📅 ${formatArabicDate(photo.createdAt)}`;
+        topText.appendChild(dateEl);
+        body.appendChild(topText);
+
+        const actions = document.createElement("div");
+        actions.className = "flex items-center justify-between gap-1 pt-1.5 border-t border-slate-100";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "text-[11px] text-slate-600 hover:text-amber-700 font-bold cursor-pointer";
+        editBtn.textContent = "✏️ تعديل";
+        editBtn.addEventListener("click", () => startEditPhoto(photo));
+        actions.appendChild(editBtn);
+
+        if (pendingDeletePhotoId === photo.id) {
+          const cWrap = document.createElement("div");
+          cWrap.className = "flex items-center gap-1";
+          const okBtn = document.createElement("button");
+          okBtn.type = "button";
+          okBtn.className = "bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded cursor-pointer";
+          okBtn.textContent = "تأكيد";
+          okBtn.addEventListener("click", () => deletePhoto(photo.id));
+          const noBtn = document.createElement("button");
+          noBtn.type = "button";
+          noBtn.className = "bg-slate-200 text-slate-700 text-[10px] font-bold px-1.5 py-0.5 rounded cursor-pointer";
+          noBtn.textContent = "إلغاء";
+          noBtn.addEventListener("click", () => { pendingDeletePhotoId = null; renderPhotos(); });
+          cWrap.appendChild(okBtn);
+          cWrap.appendChild(noBtn);
+          actions.appendChild(cWrap);
+        } else {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "text-[11px] text-slate-400 hover:text-red-600 font-medium cursor-pointer";
+          delBtn.textContent = "🗑️ حذف";
+          delBtn.addEventListener("click", () => { pendingDeletePhotoId = photo.id; renderPhotos(); });
+          actions.appendChild(delBtn);
+        }
+
+        body.appendChild(actions);
+        card.appendChild(body);
+        photosGrid.appendChild(card);
+      });
+    }
+
+    async function deletePhoto(id) {
+      pendingDeletePhotoId = null;
+      if (editingPhotoId === id) resetPhotoForm();
+      photos = photos.filter(p => p.id !== id);
+      await dbDeletePhoto(id);
+      renderPhotos();
+    }
+
+    photoForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isCompressingPhoto) {
+        photoFormError.textContent = "انتظر لحظة حتى يكتمل تجهيز الصورة...";
+        photoFormError.classList.remove("hidden");
+        return;
+      }
+
+      const description = photoDescInput.value.trim();
+      if (!draftPhotoBlob) {
+        photoFormError.textContent = "من فضلك التقط صورة بالكاميرا أو اختر صورة أولاً.";
+        photoFormError.classList.remove("hidden");
+        return;
+      }
+      if (!description) {
+        photoFormError.textContent = "من فضلك اكتب وصفًا بسيطًا للصورة عشان تقدر تبحث عنها بعدين.";
+        photoFormError.classList.remove("hidden");
+        return;
+      }
+
+      photoFormError.classList.add("hidden");
+
+      const existing = editingPhotoId !== null ? photos.find(p => p.id === editingPhotoId) : null;
+      const photoObj = {
+        id: editingPhotoId !== null ? editingPhotoId : Date.now(),
+        description,
+        floors: [...photoSelectedFloors],
+        parts: [...photoSelectedParts],
+        systems: [...photoSelectedSystems],
+        createdAt: existing ? existing.createdAt : Date.now(),
+        size: draftPhotoSize,
+        imageBlob: draftPhotoBlob
+      };
+
+      if (editingPhotoId !== null) {
+        photos = photos.map(p => p.id === editingPhotoId ? photoObj : p);
+      } else {
+        photos.unshift(photoObj);
+      }
+
+      await dbPutPhoto(photoObj);
+      resetPhotoForm();
+      renderPhotos();
+    });
+
+    cancelPhotoEditBtn.addEventListener("click", resetPhotoForm);
+    cancelPhotoEditTopBtn.addEventListener("click", resetPhotoForm);
+    quickPhotoManageFloorsBtn.addEventListener("click", () => openListsPanel("floors"));
+    quickPhotoManagePartsBtn.addEventListener("click", () => openListsPanel("parts"));
+    quickPhotoManageSystemsBtn.addEventListener("click", () => openListsPanel("systems"));
+    photoSearchInput.addEventListener("input", renderPhotos);
+    filterPhotoFloor.addEventListener("change", renderPhotos);
+    filterPhotoPart.addEventListener("change", renderPhotos);
+    filterPhotoSystem.addEventListener("change", renderPhotos);
+    resetPhotoFiltersBtn.addEventListener("click", () => {
+      photoSearchInput.value = "";
+      filterPhotoFloor.value = "";
+      filterPhotoPart.value = "";
+      filterPhotoSystem.value = "";
+      renderPhotos();
     });
 
 
