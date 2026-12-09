@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>متابعة مهام الموقع</title>
+  <title>متابعة مهام واجتماعات الموقع</title>
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -12,6 +12,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body {
       font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
@@ -30,18 +31,18 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen py-6 px-4">
   <div class="max-w-xl mx-auto">
     <!-- رأس التطبيق -->
-    <header class="bg-slate-900 text-white rounded-2xl p-5 shadow-md mb-5">
+    <header class="bg-slate-900 text-white rounded-2xl p-5 shadow-md mb-4">
       <div class="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 class="text-xl sm:text-2xl font-bold">متابعة مهام الموقع</h1>
-          <p class="text-slate-300 text-sm mt-1">توزيع المهام اليومية على المهندسين ومتابعة مدد التنفيذ</p>
+          <p class="text-slate-300 text-sm mt-1">توزيع المهام اليومية وأرشيف محاضر اجتماعات الموقع</p>
         </div>
         <span class="bg-emerald-400 text-slate-950 text-xs font-bold px-3 py-1 rounded-full">
           تطبيق PWA جاهز ✓
         </span>
       </div>
       <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2 flex-wrap text-xs text-slate-300">
-        <span id="saveStatus" class="text-emerald-400 font-medium">✓ الحفظ التلقائي + المسح بعد يومين مفعّلان</span>
+        <span id="saveStatus" class="text-emerald-400 font-medium">✓ الحفظ التلقائي + أرشيف PDF مفعّلان</span>
         <div class="flex items-center gap-2 flex-wrap">
           <button
             id="installAppBtn"
@@ -55,11 +56,31 @@
             type="button"
             class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
           >
-            ⚙️ إعداد قوائم الموقع (المهندسين / الأدوار / Parts)
+            ⚙️ قوائم الموقع (المهندسين / الأدوار / Parts)
           </button>
         </div>
       </div>
     </header>
+
+    <!-- تبويبات التنقل الرئيسية (المهام / اجتماعات الموقع) -->
+    <nav class="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 mb-5">
+      <button
+        id="mainTabTasks"
+        type="button"
+        class="py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+      >
+        <span>📋 مهام الموقع</span>
+        <span id="navPendingBadge" class="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">0</span>
+      </button>
+      <button
+        id="mainTabMeetings"
+        type="button"
+        class="py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+      >
+        <span>📁 اجتماعات الموقع</span>
+        <span id="navMeetingsBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
+      </button>
+    </nav>
 
     <!-- قسم إدارة قوائم الموقع (المهندسين + الأدوار + الـ Parts) -->
     <section id="listsPanel" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-amber-200 mb-5">
@@ -74,27 +95,14 @@
         </button>
       </div>
 
-      <!-- تبويبات القوائم الثلاثة -->
       <div class="grid grid-cols-3 gap-2 mb-3 bg-slate-100 p-1 rounded-xl">
-        <button
-          id="tabEngineers"
-          type="button"
-          class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer"
-        >
+        <button id="tabEngineers" type="button" class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer">
           👷 المهندسين (<span id="engineersCount">0</span>)
         </button>
-        <button
-          id="tabFloors"
-          type="button"
-          class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer"
-        >
+        <button id="tabFloors" type="button" class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer">
           🏢 الأدوار (<span id="floorsCount">0</span>)
         </button>
-        <button
-          id="tabParts"
-          type="button"
-          class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer"
-        >
+        <button id="tabParts" type="button" class="text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer">
           📐 الأجزاء (<span id="partsCount">0</span>)
         </button>
       </div>
@@ -122,224 +130,345 @@
       </div>
     </section>
 
-    <!-- نموذج إضافة أو تعديل مهمة -->
-    <section id="taskFormSection" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 mb-5 transition-all">
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <h2 id="formHeading" class="text-base font-bold text-slate-800">إضافة مهمة جديدة</h2>
-        <button
-          id="cancelEditTopBtn"
-          type="button"
-          class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1 rounded-lg cursor-pointer"
-        >
-          إلغاء التعديل ✕
-        </button>
-      </div>
-
-      <form id="taskForm" class="space-y-4" novalidate>
-        <div>
-          <label for="taskTitle" class="block text-sm font-medium text-slate-700 mb-1">اسم المهمة *</label>
-          <input
-            id="taskTitle"
-            type="text"
-            placeholder="مثال: استلام حدادة سقف الدور التاني"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-          />
+    <!-- ==================== القسم الأول: مهام الموقع ==================== -->
+    <div id="tasksView">
+      <!-- نموذج إضافة أو تعديل مهمة -->
+      <section id="taskFormSection" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 mb-5 transition-all">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 id="formHeading" class="text-base font-bold text-slate-800">إضافة مهمة جديدة</h2>
+          <button
+            id="cancelEditTopBtn"
+            type="button"
+            class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1 rounded-lg cursor-pointer"
+          >
+            إلغاء التعديل ✕
+          </button>
         </div>
 
-        <!-- اختيار متعدد للمهندسين -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="block text-sm font-medium text-slate-700">
-              المهندسون المسؤولون *
-              <span id="selectedEngineersBadge" class="text-xs text-amber-700 font-bold mr-1"></span>
-            </span>
-            <button
-              id="quickManageEngineersBtn"
-              type="button"
-              class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer"
-            >
-              + تعديل الأسماء
-            </button>
-          </div>
-          <div id="engineersPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
-        </div>
-
-        <!-- اختيار متعدد للأدوار -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="block text-sm font-medium text-slate-700">
-              الأدوار (Floors) — اختياري
-              <span id="selectedFloorsBadge" class="text-xs text-blue-700 font-bold mr-1"></span>
-            </span>
-            <button
-              id="quickManageFloorsBtn"
-              type="button"
-              class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer"
-            >
-              + تعديل الأدوار
-            </button>
-          </div>
-          <div id="floorsPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
-        </div>
-
-        <!-- اختيار متعدد للأجزاء (Parts) -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="block text-sm font-medium text-slate-700">
-              الأجزاء (Parts) — اختياري
-              <span id="selectedPartsBadge" class="text-xs text-indigo-700 font-bold mr-1"></span>
-            </span>
-            <button
-              id="quickManagePartsBtn"
-              type="button"
-              class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer"
-            >
-              + تعديل الأجزاء
-            </button>
-          </div>
-          <div id="partsPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <form id="taskForm" class="space-y-4" novalidate>
           <div>
-            <label for="taskPriority" class="block text-sm font-medium text-slate-700 mb-1">الأولوية</label>
-            <select
-              id="taskPriority"
-              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-            >
-              <option value="normal">عادي</option>
-              <option value="urgent">عاجل</option>
-            </select>
-          </div>
-          <div>
-            <label for="taskNotes" class="block text-sm font-medium text-slate-700 mb-1">ملاحظات (اختياري)</label>
+            <label for="taskTitle" class="block text-sm font-medium text-slate-700 mb-1">اسم المهمة *</label>
             <input
-              id="taskNotes"
+              id="taskTitle"
               type="text"
-              placeholder="مثال: التأكد من مطابقة التسليح للمخطط"
+              placeholder="مثال: استلام حدادة سقف الدور التاني"
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
             />
           </div>
+
+          <!-- اختيار متعدد للمهندسين -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="block text-sm font-medium text-slate-700">
+                المهندسون المسؤولون *
+                <span id="selectedEngineersBadge" class="text-xs text-amber-700 font-bold mr-1"></span>
+              </span>
+              <button id="quickManageEngineersBtn" type="button" class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer">
+                + تعديل الأسماء
+              </button>
+            </div>
+            <div id="engineersPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
+          </div>
+
+          <!-- اختيار متعدد للأدوار -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="block text-sm font-medium text-slate-700">
+                الأدوار (Floors) — اختياري
+                <span id="selectedFloorsBadge" class="text-xs text-blue-700 font-bold mr-1"></span>
+              </span>
+              <button id="quickManageFloorsBtn" type="button" class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer">
+                + تعديل الأدوار
+              </button>
+            </div>
+            <div id="floorsPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
+          </div>
+
+          <!-- اختيار متعدد للأجزاء (Parts) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="block text-sm font-medium text-slate-700">
+                الأجزاء (Parts) — اختياري
+                <span id="selectedPartsBadge" class="text-xs text-indigo-700 font-bold mr-1"></span>
+              </span>
+              <button id="quickManagePartsBtn" type="button" class="text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer">
+                + تعديل الأجزاء
+              </button>
+            </div>
+            <div id="partsPicker" class="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="taskPriority" class="block text-sm font-medium text-slate-700 mb-1">الأولوية</label>
+              <select
+                id="taskPriority"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+              >
+                <option value="normal">عادي</option>
+                <option value="urgent">عاجل</option>
+              </select>
+            </div>
+            <div>
+              <label for="taskNotes" class="block text-sm font-medium text-slate-700 mb-1">ملاحظات (اختياري)</label>
+              <input
+                id="taskNotes"
+                type="text"
+                placeholder="مثال: التأكد من مطابقة التسليح للمخطط"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+              />
+            </div>
+          </div>
+
+          <p id="formError" class="hidden text-sm text-red-600 font-medium"></p>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="submitTaskBtn"
+              type="submit"
+              class="flex-1 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
+            >
+              + إضافة المهمة
+            </button>
+            <button
+              id="cancelEditBtn"
+              type="button"
+              class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
+            >
+              إلغاء
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ملخص سريع للعدد -->
+      <section class="grid grid-cols-3 gap-3 mb-5">
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm text-center">
+          <p class="text-xs text-slate-500">قيد التنفيذ</p>
+          <p id="pendingCount" class="text-2xl font-bold text-amber-600 mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm text-center">
+          <p class="text-xs text-slate-500">عاجل مفتوح</p>
+          <p id="urgentCount" class="text-2xl font-bold text-red-600 mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm text-center">
+          <p class="text-xs text-slate-500">Done (تُمسح بعد يومين)</p>
+          <p id="doneCount" class="text-2xl font-bold text-emerald-600 mt-0.5">0</p>
+        </div>
+      </section>
+
+      <!-- شريط البحث والفلترة السريع -->
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">🔍 البحث والفلترة</h2>
+          <button id="resetFiltersBtn" type="button" class="hidden text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer">
+            مسح الفلاتر ✕
+          </button>
         </div>
 
-        <p id="formError" class="hidden text-sm text-red-600 font-medium"></p>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="ابحث باسم المهمة أو المهندس أو الملاحظات..."
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+        />
 
-        <div class="flex items-center gap-2">
+        <div class="grid grid-cols-2 gap-2.5">
+          <select id="filterEngineer" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          <select id="filterFloor" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="statusFilterAll" type="button" data-status="all" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">الكل</button>
+          <button id="statusFilterPending" type="button" data-status="pending" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">قيد التنفيذ</button>
+          <button id="statusFilterUrgent" type="button" data-status="urgent" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">عاجل فقط</button>
+          <button id="statusFilterDone" type="button" data-status="done" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">Done</button>
+        </div>
+      </section>
+
+      <!-- قائمة المهام -->
+      <section>
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-base font-bold text-slate-800">قائمة المهام الحالية</h2>
+          <span id="visibleCountLabel" class="text-xs text-slate-500 font-medium"></span>
+        </div>
+        <div id="taskList" class="space-y-3"></div>
+      </section>
+    </div>
+
+    <!-- ==================== القسم الثاني: اجتماعات الموقع ==================== -->
+    <div id="meetingsView" class="hidden">
+      <!-- نموذج إضافة / تعديل محضر اجتماع -->
+      <section id="meetingFormSection" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 mb-5 transition-all">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 id="meetingFormHeading" class="text-base font-bold text-slate-800">📁 إضافة محضر اجتماع موقع</h2>
           <button
-            id="submitTaskBtn"
-            type="submit"
-            class="flex-1 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
-          >
-            + إضافة المهمة
-          </button>
-          <button
-            id="cancelEditBtn"
+            id="cancelMeetingEditTopBtn"
             type="button"
-            class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
+            class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1 rounded-lg cursor-pointer"
           >
-            إلغاء
+            إلغاء التعديل ✕
           </button>
         </div>
-      </form>
-    </section>
 
-    <!-- ملخص سريع للعدد -->
-    <section class="grid grid-cols-3 gap-3 mb-5">
-      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm text-center">
-        <p class="text-xs text-slate-500">قيد التنفيذ</p>
-        <p id="pendingCount" class="text-2xl font-bold text-amber-600 mt-0.5">0</p>
-      </div>
-      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm text-center">
-        <p class="text-xs text-slate-500">عاجل مفتوح</p>
-        <p id="urgentCount" class="text-2xl font-bold text-red-600 mt-0.5">0</p>
-      </div>
-      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm text-center">
-        <p class="text-xs text-slate-500">Done (تُمسح بعد يومين)</p>
-        <p id="doneCount" class="text-2xl font-bold text-emerald-600 mt-0.5">0</p>
-      </div>
-    </section>
+        <form id="meetingForm" class="space-y-3.5" novalidate>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="meetingNumber" class="block text-sm font-medium text-slate-700 mb-1">رقم الاجتماع *</label>
+              <input
+                id="meetingNumber"
+                type="text"
+                placeholder="مثال: اجتماع رقم 15"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+              />
+            </div>
+            <div>
+              <label for="meetingDate" class="block text-sm font-medium text-slate-700 mb-1">تاريخ الاجتماع *</label>
+              <input
+                id="meetingDate"
+                type="date"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+              />
+            </div>
+          </div>
 
-    <!-- شريط البحث والفلترة السريع -->
-    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-5 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-sm font-bold text-slate-800">🔍 البحث والفلترة</h2>
-        <button
-          id="resetFiltersBtn"
-          type="button"
-          class="hidden text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer"
-        >
-          مسح الفلاتر ✕
-        </button>
-      </div>
+          <div>
+            <label for="meetingTitle" class="block text-sm font-medium text-slate-700 mb-1">موضوع الاجتماع (اختياري)</label>
+            <input
+              id="meetingTitle"
+              type="text"
+              placeholder="مثال: متابعة أعمال الكهرباء والميكانيكا الدور الأول"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+            />
+          </div>
 
-      <input
-        id="searchInput"
-        type="text"
-        placeholder="ابحث باسم المهمة أو المهندس أو الملاحظات..."
-        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-      />
+          <!-- الحضور: اختيار سريع من المهندسين + كتابة أي حضور إضافي -->
+          <div>
+            <label for="meetingAttendees" class="block text-sm font-medium text-slate-700 mb-1">الحضور</label>
+            <div id="meetingAttendeesQuickPick" class="flex flex-wrap gap-1.5 mb-2"></div>
+            <input
+              id="meetingAttendees"
+              type="text"
+              placeholder="مثال: م. أحمد علي، الاستشاري، ممثل المقاول العام"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+            />
+          </div>
 
-      <div class="grid grid-cols-2 gap-2.5">
-        <select
-          id="filterEngineer"
-          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
-        ></select>
-        <select
-          id="filterFloor"
-          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
-        ></select>
-      </div>
+          <!-- إرفاق ملف PDF مع استخراج النص تلقائيًا -->
+          <div>
+            <label for="meetingPdfInput" class="block text-sm font-medium text-slate-700 mb-1">
+              مرفق المحضر (PDF)
+            </label>
+            <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
+              <input
+                id="meetingPdfInput"
+                type="file"
+                accept="application/pdf,.pdf"
+                class="block w-full text-xs text-slate-600 file:ml-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-amber-300 hover:file:bg-slate-800 cursor-pointer"
+              />
+              <div id="meetingPdfStatus" class="hidden mt-2 text-xs font-medium"></div>
+              <div id="existingPdfRow" class="hidden mt-2 flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2">
+                <span id="existingPdfName" class="text-xs font-bold text-slate-700 truncate"></span>
+                <button
+                  id="removeExistingPdfBtn"
+                  type="button"
+                  class="text-xs text-red-600 hover:text-red-700 font-bold shrink-0 cursor-pointer"
+                >
+                  إزالة المرفق ✕
+                </button>
+              </div>
+            </div>
+          </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="statusFilterAll" type="button" data-status="all" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">الكل</button>
-        <button id="statusFilterPending" type="button" data-status="pending" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">قيد التنفيذ</button>
-        <button id="statusFilterUrgent" type="button" data-status="urgent" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">عاجل فقط</button>
-        <button id="statusFilterDone" type="button" data-status="done" class="status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer">Done</button>
-      </div>
-    </section>
+          <!-- بنود أو ملخص المحضر (مفيد للبحث وللمحاضر المصوّرة) -->
+          <div>
+            <label for="meetingNotes" class="block text-sm font-medium text-slate-700 mb-1">
+              أهم البنود / نص إضافي للبحث (اختياري)
+            </label>
+            <textarea
+              id="meetingNotes"
+              rows="3"
+              placeholder="لو الـ PDF نصي هيتم فهرسته تلقائيًا، ولو مصوّر (سكانر) اكتب أو الصق أهم البنود هنا عشان تلاقيها في البحث فورًا..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+            ></textarea>
+          </div>
 
-    <!-- قائمة المهام -->
-    <section>
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <h2 class="text-base font-bold text-slate-800">قائمة المهام الحالية</h2>
-        <span id="visibleCountLabel" class="text-xs text-slate-500 font-medium"></span>
-      </div>
-      <div id="taskList" class="space-y-3"></div>
-    </section>
+          <p id="meetingFormError" class="hidden text-sm text-red-600 font-medium"></p>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="submitMeetingBtn"
+              type="submit"
+              class="flex-1 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
+            >
+              + حفظ محضر الاجتماع
+            </button>
+            <button
+              id="cancelMeetingEditBtn"
+              type="button"
+              class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
+            >
+              إلغاء
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- البحث الذكي في كل محاضر الاجتماعات -->
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">🔍 ابحث عن أي بند في كل المحاضر</h2>
+          <button
+            id="clearMeetingSearchBtn"
+            type="button"
+            class="hidden text-xs text-amber-600 hover:text-amber-700 font-bold cursor-pointer"
+          >
+            مسح البحث ✕
+          </button>
+        </div>
+        <input
+          id="meetingSearchInput"
+          type="text"
+          placeholder="اكتب اسم بند، كلمة جوه الـ PDF، رقم اجتماع، أو اسم حاضر..."
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+        />
+        <p class="text-[11px] text-slate-500">
+          البحث بيدوّر جوه نص ملفات الـ PDF المرفقة + البنود المكتوبة + الحضور + رقم وتاريخ الاجتماع.
+        </p>
+      </section>
+
+      <!-- قائمة المحاضر المحفوظة -->
+      <section>
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-base font-bold text-slate-800">أرشيف اجتماعات الموقع</h2>
+          <span id="meetingsVisibleLabel" class="text-xs text-slate-500 font-medium"></span>
+        </div>
+        <div id="meetingsList" class="space-y-3"></div>
+      </section>
+    </div>
   </div>
 
   <script>
+    // إعداد PDF.js لاستخراج النصوص من ملفات الـ PDF
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
     // ثوابت التوقيت: يومين = 48 ساعة بالملي ثانية
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
     const TWO_DAYS_MS = 2 * ONE_DAY_MS;
 
-    // نفس مفاتيح الحفظ التلقائي عشان بياناتك القديمة تفضل محفوظة بدون مسح
+    // مفاتيح localStorage للمهام والقوائم (ثابتة عشان بياناتك القديمة ما تضيعش)
     const STORAGE_TASKS_KEY = "site_tasks_v3";
     const STORAGE_ENGINEERS_KEY = "site_engineers_v3";
     const STORAGE_FLOORS_KEY = "site_floors_v3";
     const STORAGE_PARTS_KEY = "site_parts_v3";
+    const STORAGE_MEETINGS_SEEDED_KEY = "site_meetings_seeded_v1";
 
-    const DEFAULT_ENGINEERS = [
-      "م. أحمد علي",
-      "م. سارة محمود",
-      "م. كريم طارق"
-    ];
-
-    const DEFAULT_FLOORS = [
-      "Basement",
-      "Ground Floor",
-      "1st Floor",
-      "2nd Floor",
-      "3rd Floor",
-      "Roof"
-    ];
-
-    const DEFAULT_PARTS = [
-      "Part 1",
-      "Part 2",
-      "Part 3",
-      "Part 4"
-    ];
+    const DEFAULT_ENGINEERS = ["م. أحمد علي", "م. سارة محمود", "م. كريم طارق"];
+    const DEFAULT_FLOORS = ["Basement", "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "Roof"];
+    const DEFAULT_PARTS = ["Part 1", "Part 2", "Part 3", "Part 4"];
 
     const now = Date.now();
     const DEFAULT_TASKS = [
@@ -369,7 +498,21 @@
       }
     ];
 
-    // دوال مساعدة للحفظ والاسترجاع بأمان
+    const SAMPLE_MEETING = {
+      id: 1001,
+      number: "اجتماع رقم 12 (مثال تجريبي)",
+      date: new Date().toISOString().slice(0, 10),
+      title: "المتابعة الأسبوعية لأعمال الموقع",
+      attendees: "م. أحمد علي، م. سارة محمود، ممثل الاستشاري",
+      notes: "بند 1: توريد كابلات الجهد المتوسط لغرفة المحولات يوم الخميس.\nبند 2: اعتماد مخطط التكييف المركزي للدور الأول Part 3.\nبند 3: استكمال اختبارات ضغط شبكة الحريق بالبدروم.",
+      pdfName: "",
+      pdfSize: 0,
+      pdfBlob: null,
+      pdfText: "",
+      pdfPages: 0,
+      updatedAt: now
+    };
+
     function loadFromStorage(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -384,12 +527,9 @@
     function saveToStorage(key, value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
-      } catch (err) {
-        // تجاهل الخطأ لو التخزين المحلي مقفول
-      }
+      } catch (err) {}
     }
 
-    // تحويل أي مهام قديمة (مهندس واحد/دور واحد/بارت واحد) لمصفوفات تلقائيًا بدون فقدان بيانات
     function normalizeTask(task) {
       const normalizedEngineers = Array.isArray(task.engineers)
         ? task.engineers
@@ -412,23 +552,124 @@
       };
     }
 
-    // 1. الحالة (State)
+    // ==================== IndexedDB لأرشيف المحاضر وملفات PDF ====================
+    const DB_NAME = "SiteMeetingsDB";
+    const DB_VERSION = 1;
+    const MEETINGS_STORE = "meetings";
+    let dbInstance = null;
+
+    function openMeetingsDB() {
+      return new Promise((resolve) => {
+        if (!("indexedDB" in window)) {
+          resolve(null);
+          return;
+        }
+        try {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(MEETINGS_STORE)) {
+              db.createObjectStore(MEETINGS_STORE, { keyPath: "id" });
+            }
+          };
+          req.onsuccess = (e) => {
+            dbInstance = e.target.result;
+            resolve(dbInstance);
+          };
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function dbGetAllMeetings() {
+      return new Promise((resolve) => {
+        if (!dbInstance) {
+          resolve(null);
+          return;
+        }
+        try {
+          const tx = dbInstance.transaction(MEETINGS_STORE, "readonly");
+          const store = tx.objectStore(MEETINGS_STORE);
+          const req = store.getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function dbPutMeeting(meeting) {
+      return new Promise((resolve) => {
+        if (!dbInstance) {
+          resolve(false);
+          return;
+        }
+        try {
+          const tx = dbInstance.transaction(MEETINGS_STORE, "readwrite");
+          tx.objectStore(MEETINGS_STORE).put(meeting);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
+    function dbDeleteMeeting(id) {
+      return new Promise((resolve) => {
+        if (!dbInstance) {
+          resolve(false);
+          return;
+        }
+        try {
+          const tx = dbInstance.transaction(MEETINGS_STORE, "readwrite");
+          tx.objectStore(MEETINGS_STORE).delete(id);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
+    // ==================== الحالة (State) ====================
+    let activeMainTab = "tasks"; // "tasks" | "meetings"
     let engineers = loadFromStorage(STORAGE_ENGINEERS_KEY, DEFAULT_ENGINEERS);
     let floors = loadFromStorage(STORAGE_FLOORS_KEY, DEFAULT_FLOORS);
     let parts = loadFromStorage(STORAGE_PARTS_KEY, DEFAULT_PARTS);
     let tasks = loadFromStorage(STORAGE_TASKS_KEY, DEFAULT_TASKS).map(normalizeTask);
+    let meetings = [];
 
-    // اختيارات النموذج المتعددة
+    // حالة نموذج المهام
     let selectedEngineers = [];
     let selectedFloors = [];
     let selectedParts = [];
     let editingTaskId = null;
-
     let activeListTab = "engineers";
     let statusFilter = "all";
     let pendingDeleteId = null;
 
-    // 2. ربط عناصر الصفحة بالكود
+    // حالة نموذج الاجتماعات
+    let editingMeetingId = null;
+    let pendingDeleteMeetingId = null;
+    let draftPdfBlob = null;
+    let draftPdfName = "";
+    let draftPdfSize = 0;
+    let draftPdfText = "";
+    let draftPdfPages = 0;
+    let isExtractingPdf = false;
+
+    // ==================== عناصر DOM ====================
+    const mainTabTasks = document.getElementById("mainTabTasks");
+    const mainTabMeetings = document.getElementById("mainTabMeetings");
+    const navPendingBadge = document.getElementById("navPendingBadge");
+    const navMeetingsBadge = document.getElementById("navMeetingsBadge");
+    const tasksView = document.getElementById("tasksView");
+    const meetingsView = document.getElementById("meetingsView");
+
     const taskFormSection = document.getElementById("taskFormSection");
     const formHeading = document.getElementById("formHeading");
     const taskForm = document.getElementById("taskForm");
@@ -482,7 +723,50 @@
       document.getElementById("statusFilterDone")
     ];
 
-    // 3. دوال التواريخ والعدادات والحذف التلقائي
+    // عناصر قسم الاجتماعات
+    const meetingFormSection = document.getElementById("meetingFormSection");
+    const meetingFormHeading = document.getElementById("meetingFormHeading");
+    const cancelMeetingEditTopBtn = document.getElementById("cancelMeetingEditTopBtn");
+    const meetingForm = document.getElementById("meetingForm");
+    const meetingNumberInput = document.getElementById("meetingNumber");
+    const meetingDateInput = document.getElementById("meetingDate");
+    const meetingTitleInput = document.getElementById("meetingTitle");
+    const meetingAttendeesQuickPick = document.getElementById("meetingAttendeesQuickPick");
+    const meetingAttendeesInput = document.getElementById("meetingAttendees");
+    const meetingPdfInput = document.getElementById("meetingPdfInput");
+    const meetingPdfStatus = document.getElementById("meetingPdfStatus");
+    const existingPdfRow = document.getElementById("existingPdfRow");
+    const existingPdfName = document.getElementById("existingPdfName");
+    const removeExistingPdfBtn = document.getElementById("removeExistingPdfBtn");
+    const meetingNotesInput = document.getElementById("meetingNotes");
+    const meetingFormError = document.getElementById("meetingFormError");
+    const submitMeetingBtn = document.getElementById("submitMeetingBtn");
+    const cancelMeetingEditBtn = document.getElementById("cancelMeetingEditBtn");
+    const meetingSearchInput = document.getElementById("meetingSearchInput");
+    const clearMeetingSearchBtn = document.getElementById("clearMeetingSearchBtn");
+    const meetingsVisibleLabel = document.getElementById("meetingsVisibleLabel");
+    const meetingsList = document.getElementById("meetingsList");
+
+    // ==================== التنقل بين التبويبين ====================
+    function switchMainTab(tab) {
+      activeMainTab = tab;
+      if (tab === "tasks") {
+        tasksView.classList.remove("hidden");
+        meetingsView.classList.add("hidden");
+        mainTabTasks.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 bg-slate-900 text-white shadow-sm";
+        mainTabMeetings.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100";
+      } else {
+        tasksView.classList.add("hidden");
+        meetingsView.classList.remove("hidden");
+        mainTabMeetings.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 bg-slate-900 text-white shadow-sm";
+        mainTabTasks.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100";
+      }
+    }
+
+    mainTabTasks.addEventListener("click", () => switchMainTab("tasks"));
+    mainTabMeetings.addEventListener("click", () => switchMainTab("meetings"));
+
+    // ==================== دوال مساعدة للتاريخ والوقت ====================
     function formatArabicDate(timestamp) {
       try {
         return new Intl.DateTimeFormat("ar-EG", {
@@ -494,6 +778,21 @@
         const d = new Date(timestamp);
         return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
       }
+    }
+
+    function formatIsoDateArabic(isoDateStr) {
+      if (!isoDateStr) return "غير محدد";
+      const partsArr = isoDateStr.split("-");
+      if (partsArr.length !== 3) return isoDateStr;
+      const d = new Date(Number(partsArr[0]), Number(partsArr[1]) - 1, Number(partsArr[2]));
+      return formatArabicDate(d.getTime());
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes) return "";
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
     }
 
     function getOpenDaysCount(createdAt) {
@@ -512,11 +811,9 @@
     function formatRemainingDeleteTime(doneAt) {
       const remainingMs = (doneAt + TWO_DAYS_MS) - Date.now();
       if (remainingMs <= 0) return "سيتم الحذف الآن";
-
       const totalHours = Math.ceil(remainingMs / (60 * 60 * 1000));
       const days = Math.floor(totalHours / 24);
       const hours = totalHours % 24;
-
       if (days === 2) return "تُمسح تلقائيًا بعد يومين";
       if (days === 1 && hours > 0) return `تُمسح تلقائيًا بعد يوم و${hours} ساعة`;
       if (days === 1) return "تُمسح تلقائيًا بعد يوم واحد";
@@ -531,7 +828,6 @@
         if (!task.done || !task.doneAt) return true;
         return (currentTime - task.doneAt) < TWO_DAYS_MS;
       });
-
       if (tasks.length !== beforeLength) {
         saveToStorage(STORAGE_TASKS_KEY, tasks);
         return true;
@@ -539,19 +835,15 @@
       return false;
     }
 
-    // 4. رسم أزرار الاختيار المتعدد (Multi-Select Pills)
+    // ==================== قوائم الموقع والاختيار المتعدد ====================
     function renderMultiPicker(containerEl, items, selectedArray, badgeEl, activeClasses, emptyMsg, onToggle) {
       badgeEl.textContent = selectedArray.length > 0 ? `(مختار: ${selectedArray.length})` : "";
       containerEl.innerHTML = "";
-
       if (items.length === 0) {
         containerEl.innerHTML = `<span class="text-xs text-slate-400">${emptyMsg}</span>`;
         return;
       }
-
-      // عرض أي عناصر محفوظة أو عناصر كانت مختارة في مهمة قديمة
       const allOptions = [...new Set([...items, ...selectedArray])];
-
       allOptions.forEach(item => {
         const isSelected = selectedArray.includes(item);
         const btn = document.createElement("button");
@@ -567,77 +859,74 @@
 
     function renderFormPickers() {
       renderMultiPicker(
-        engineersPicker,
-        engineers,
-        selectedEngineers,
-        selectedEngineersBadge,
+        engineersPicker, engineers, selectedEngineers, selectedEngineersBadge,
         "bg-slate-900 text-amber-300 border-slate-900 shadow-sm",
         "أضف أسماء المهندسين من زر (+ تعديل الأسماء)",
         (item) => {
-          if (selectedEngineers.includes(item)) {
-            selectedEngineers = selectedEngineers.filter(x => x !== item);
-          } else {
-            selectedEngineers.push(item);
-          }
+          selectedEngineers = selectedEngineers.includes(item)
+            ? selectedEngineers.filter(x => x !== item)
+            : [...selectedEngineers, item];
           renderFormPickers();
         }
       );
 
       renderMultiPicker(
-        floorsPicker,
-        floors,
-        selectedFloors,
-        selectedFloorsBadge,
+        floorsPicker, floors, selectedFloors, selectedFloorsBadge,
         "bg-blue-600 text-white border-blue-600 shadow-sm",
         "أضف الأدوار من زر (+ تعديل الأدوار)",
         (item) => {
-          if (selectedFloors.includes(item)) {
-            selectedFloors = selectedFloors.filter(x => x !== item);
-          } else {
-            selectedFloors.push(item);
-          }
+          selectedFloors = selectedFloors.includes(item)
+            ? selectedFloors.filter(x => x !== item)
+            : [...selectedFloors, item];
           renderFormPickers();
         }
       );
 
       renderMultiPicker(
-        partsPicker,
-        parts,
-        selectedParts,
-        selectedPartsBadge,
+        partsPicker, parts, selectedParts, selectedPartsBadge,
         "bg-indigo-600 text-white border-indigo-600 shadow-sm",
         "أضف الأجزاء من زر (+ تعديل الأجزاء)",
         (item) => {
-          if (selectedParts.includes(item)) {
-            selectedParts = selectedParts.filter(x => x !== item);
-          } else {
-            selectedParts.push(item);
-          }
+          selectedParts = selectedParts.includes(item)
+            ? selectedParts.filter(x => x !== item)
+            : [...selectedParts, item];
           renderFormPickers();
         }
       );
+
+      // أزرار إضافة سريعة لأسماء المهندسين في خانة حضور الاجتماع
+      meetingAttendeesQuickPick.innerHTML = "";
+      engineers.forEach(eng => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "text-[11px] bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-slate-900 font-medium px-2.5 py-1 rounded-full border border-slate-200 transition-colors cursor-pointer";
+        chip.textContent = `+ ${eng}`;
+        chip.addEventListener("click", () => {
+          const current = meetingAttendeesInput.value.trim();
+          if (!current) {
+            meetingAttendeesInput.value = eng;
+          } else if (!current.includes(eng)) {
+            meetingAttendeesInput.value = `${current}، ${eng}`;
+          }
+        });
+        meetingAttendeesQuickPick.appendChild(chip);
+      });
     }
 
-    // 5. إدارة القوائم الثابتة + قوائم الفلترة
     function populateSelect(selectEl, items, placeholder) {
       const prevValue = selectEl.value;
       selectEl.innerHTML = "";
-
       const firstOpt = document.createElement("option");
       firstOpt.value = "";
       firstOpt.textContent = placeholder;
       selectEl.appendChild(firstOpt);
-
       items.forEach(item => {
         const opt = document.createElement("option");
         opt.value = item;
         opt.textContent = item;
         selectEl.appendChild(opt);
       });
-
-      if (items.includes(prevValue)) {
-        selectEl.value = prevValue;
-      }
+      if (items.includes(prevValue)) selectEl.value = prevValue;
     }
 
     function getActiveListConfig() {
@@ -645,7 +934,7 @@
         return {
           items: floors,
           storageKey: STORAGE_FLOORS_KEY,
-          helper: "اكتب أسماء الأدوار مرة واحدة (كل دور في سطر أو بينهم فاصلة) وهتقدر تختار دور أو أكتر بضغطة واحدة.",
+          helper: "اكتب أسماء الأدوار مرة واحدة (كل دور في سطر أو بينهم فاصلة).",
           placeholder: "مثال:\n1st Floor\n2nd Floor\nRoof",
           savedLabel: "الأدوار المحفوظة:",
           setItems: (next) => { floors = next; }
@@ -655,7 +944,7 @@
         return {
           items: parts,
           storageKey: STORAGE_PARTS_KEY,
-          helper: "اكتب أسماء الـ Parts مرة واحدة (كل Part في سطر أو بينهم فاصلة) وهتقدر تختار Part أو أكتر بضغطة واحدة.",
+          helper: "اكتب أسماء الـ Parts مرة واحدة (كل Part في سطر أو بينهم فاصلة).",
           placeholder: "مثال:\nPart 1\nPart 2\nPart 3",
           savedLabel: "الأجزاء (Parts) المحفوظة:",
           setItems: (next) => { parts = next; }
@@ -664,7 +953,7 @@
       return {
         items: engineers,
         storageKey: STORAGE_ENGINEERS_KEY,
-        helper: "اكتب أسماء المهندسين مرة واحدة (كل اسم في سطر أو بينهم فاصلة) وهتقدر تختار مهندس أو أكتر لكل مهمة.",
+        helper: "اكتب أسماء المهندسين مرة واحدة (كل اسم في سطر أو بينهم فاصلة).",
         placeholder: "مثال:\nم. محمد سمير\nم. نهى عادل",
         savedLabel: "المهندسون المحفوظون:",
         setItems: (next) => { engineers = next; }
@@ -686,11 +975,9 @@
         { key: "parts", el: tabParts }
       ];
       tabs.forEach(({ key, el }) => {
-        if (key === activeListTab) {
-          el.className = "text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer bg-white text-slate-900 shadow-sm";
-        } else {
-          el.className = "text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer text-slate-500 hover:text-slate-800";
-        }
+        el.className = key === activeListTab
+          ? "text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer bg-white text-slate-900 shadow-sm"
+          : "text-xs font-bold py-2 px-2 rounded-lg transition-colors cursor-pointer text-slate-500 hover:text-slate-800";
       });
 
       const cfg = getActiveListConfig();
@@ -707,15 +994,12 @@
       cfg.items.forEach(item => {
         const chip = document.createElement("span");
         chip.className = "inline-flex items-center gap-1.5 bg-slate-100 text-slate-800 text-xs font-medium px-3 py-1.5 rounded-full border border-slate-200";
-
         const label = document.createElement("span");
         label.textContent = item;
-
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
         removeBtn.className = "text-slate-400 hover:text-red-600 font-bold cursor-pointer leading-none";
         removeBtn.textContent = "×";
-        removeBtn.title = "حذف";
         removeBtn.addEventListener("click", () => {
           const updated = cfg.items.filter(x => x !== item);
           cfg.setItems(updated);
@@ -723,7 +1007,6 @@
           renderAllLists();
           renderTasks();
         });
-
         chip.appendChild(label);
         chip.appendChild(removeBtn);
         listChips.appendChild(chip);
@@ -733,13 +1016,8 @@
     function addBulkListItems() {
       const raw = bulkListInput.value;
       if (!raw.trim()) return;
-
       const cfg = getActiveListConfig();
-      const newItems = raw
-        .split(/[\n,،]+/)
-        .map(item => item.trim())
-        .filter(item => item.length > 0);
-
+      const newItems = raw.split(/[\n,،]+/).map(item => item.trim()).filter(Boolean);
       const updated = [...cfg.items];
       let added = false;
       newItems.forEach(item => {
@@ -748,13 +1026,11 @@
           added = true;
         }
       });
-
       if (added) {
         cfg.setItems(updated);
         saveToStorage(cfg.storageKey, updated);
         renderAllLists();
       }
-
       bulkListInput.value = "";
       bulkListInput.focus();
     }
@@ -769,16 +1045,13 @@
         return;
       }
       listsPanel.classList.toggle("hidden");
-      if (!listsPanel.classList.contains("hidden")) {
-        renderAllLists();
-      }
+      if (!listsPanel.classList.contains("hidden")) renderAllLists();
     }
 
-    // 6. وضع التعديل على مهمة موجودة
+    // ==================== منطق المهام ====================
     function startEditTask(task) {
       editingTaskId = task.id;
       pendingDeleteId = null;
-
       taskTitleInput.value = task.title;
       selectedEngineers = [...task.engineers];
       selectedFloors = [...task.floors];
@@ -815,11 +1088,9 @@
       cancelEditBtn.classList.add("hidden");
       cancelEditTopBtn.classList.add("hidden");
       taskFormSection.classList.remove("ring-2", "ring-amber-400", "border-amber-300");
-
       renderFormPickers();
     }
 
-    // 7. تحديث أزرار الفلترة وتصفية المهام
     function renderFilterPills() {
       statusPills.forEach(btn => {
         const isActive = btn.dataset.status === statusFilter;
@@ -827,25 +1098,18 @@
           ? "status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer bg-slate-900 text-white"
           : "status-pill text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200";
       });
-
       const hasActiveFilter =
         searchInput.value.trim() !== "" ||
         filterEngineer.value !== "" ||
         filterFloor.value !== "" ||
         statusFilter !== "all";
-
-      if (hasActiveFilter) {
-        resetFiltersBtn.classList.remove("hidden");
-      } else {
-        resetFiltersBtn.classList.add("hidden");
-      }
+      resetFiltersBtn.classList.toggle("hidden", !hasActiveFilter);
     }
 
     function getFilteredTasks() {
       const query = searchInput.value.trim().toLowerCase();
       const selectedEng = filterEngineer.value;
       const selectedFlr = filterFloor.value;
-
       return tasks.filter(task => {
         if (statusFilter === "pending" && task.done) return false;
         if (statusFilter === "done" && !task.done) return false;
@@ -860,7 +1124,6 @@
       });
     }
 
-    // 8. عرض المهام
     function renderTasks() {
       cleanupExpiredTasks();
       renderFilterPills();
@@ -872,27 +1135,19 @@
       pendingCount.textContent = pending;
       urgentCount.textContent = urgent;
       doneCount.textContent = done;
+      navPendingBadge.textContent = pending;
 
       const visibleTasks = getFilteredTasks();
       visibleCountLabel.textContent = `عرض ${visibleTasks.length} من ${tasks.length} مهمة`;
-
       taskList.innerHTML = "";
 
       if (tasks.length === 0) {
-        taskList.innerHTML = `
-          <div class="bg-white rounded-2xl p-6 text-center text-slate-500 border border-dashed border-slate-300">
-            لا توجد مهام حاليًا. أضف أول مهمة من النموذج بالأعلى.
-          </div>
-        `;
+        taskList.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-slate-500 border border-dashed border-slate-300">لا توجد مهام حاليًا. أضف أول مهمة من النموذج بالأعلى.</div>`;
         return;
       }
 
       if (visibleTasks.length === 0) {
-        taskList.innerHTML = `
-          <div class="bg-white rounded-2xl p-6 text-center text-slate-500 border border-dashed border-slate-300">
-            لا توجد مهام مطابقة للبحث أو الفلتر الحالي.
-          </div>
-        `;
+        taskList.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-slate-500 border border-dashed border-slate-300">لا توجد مهام مطابقة للبحث أو الفلتر الحالي.</div>`;
         return;
       }
 
@@ -906,7 +1161,6 @@
 
         const headerRow = document.createElement("div");
         headerRow.className = "flex items-center gap-2 flex-wrap";
-
         const titleEl = document.createElement("h3");
         titleEl.className = "task-title font-bold text-slate-800 text-base break-words";
         titleEl.textContent = task.title;
@@ -950,7 +1204,6 @@
         statusBadge.textContent = task.done ? "تم التنفيذ ✓" : "قيد التنفيذ";
         metaDiv.appendChild(statusBadge);
 
-        // شريط التواريخ والعداد
         const timeDiv = document.createElement("div");
         timeDiv.className = "flex items-center gap-2 mt-2 flex-wrap text-xs";
 
@@ -985,7 +1238,6 @@
           infoDiv.appendChild(notesEl);
         }
 
-        // عمود الأزرار (Done + تعديل + حذف يدوي بتأكيد مدمج)
         const actionsDiv = document.createElement("div");
         actionsDiv.className = "shrink-0 flex flex-col items-end gap-1.5";
 
@@ -1008,22 +1260,16 @@
         if (pendingDeleteId === task.id) {
           const confirmWrap = document.createElement("div");
           confirmWrap.className = "flex items-center gap-1";
-
           const confirmBtn = document.createElement("button");
           confirmBtn.type = "button";
           confirmBtn.className = "bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer";
           confirmBtn.textContent = "تأكيد";
           confirmBtn.addEventListener("click", () => deleteTask(task.id));
-
           const cancelBtn = document.createElement("button");
           cancelBtn.type = "button";
           cancelBtn.className = "bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold px-2 py-1 rounded-lg cursor-pointer";
           cancelBtn.textContent = "إلغاء";
-          cancelBtn.addEventListener("click", () => {
-            pendingDeleteId = null;
-            renderTasks();
-          });
-
+          cancelBtn.addEventListener("click", () => { pendingDeleteId = null; renderTasks(); });
           confirmWrap.appendChild(confirmBtn);
           confirmWrap.appendChild(cancelBtn);
           actionsDiv.appendChild(confirmWrap);
@@ -1032,10 +1278,7 @@
           deleteBtn.type = "button";
           deleteBtn.className = "w-full text-xs text-slate-400 hover:text-red-600 font-medium px-2 py-1 rounded-lg transition-colors cursor-pointer";
           deleteBtn.textContent = "🗑️ حذف";
-          deleteBtn.addEventListener("click", () => {
-            pendingDeleteId = task.id;
-            renderTasks();
-          });
+          deleteBtn.addEventListener("click", () => { pendingDeleteId = task.id; renderTasks(); });
           actionsDiv.appendChild(deleteBtn);
         }
 
@@ -1045,17 +1288,12 @@
       });
     }
 
-    // 9. تبديل الحالة، الحذف، الإضافة، وحفظ التعديل
     function toggleTask(id) {
       pendingDeleteId = null;
       tasks = tasks.map(task => {
         if (task.id !== id) return task;
         const nextDone = !task.done;
-        return {
-          ...task,
-          done: nextDone,
-          doneAt: nextDone ? Date.now() : null
-        };
+        return { ...task, done: nextDone, doneAt: nextDone ? Date.now() : null };
       });
       saveToStorage(STORAGE_TASKS_KEY, tasks);
       renderTasks();
@@ -1063,9 +1301,7 @@
 
     function deleteTask(id) {
       pendingDeleteId = null;
-      if (editingTaskId === id) {
-        resetFormMode();
-      }
+      if (editingTaskId === id) resetFormMode();
       tasks = tasks.filter(task => task.id !== id);
       saveToStorage(STORAGE_TASKS_KEY, tasks);
       renderTasks();
@@ -1073,7 +1309,6 @@
 
     taskForm.addEventListener("submit", (event) => {
       event.preventDefault();
-
       const title = taskTitleInput.value.trim();
       const priority = taskPrioritySelect.value;
       const notes = taskNotesInput.value.trim();
@@ -1087,18 +1322,15 @@
       formError.classList.add("hidden");
 
       if (editingTaskId !== null) {
-        tasks = tasks.map(task => {
-          if (task.id !== editingTaskId) return task;
-          return {
-            ...task,
-            title,
-            engineers: [...selectedEngineers],
-            floors: [...selectedFloors],
-            parts: [...selectedParts],
-            priority,
-            notes
-          };
-        });
+        tasks = tasks.map(task => task.id === editingTaskId ? {
+          ...task,
+          title,
+          engineers: [...selectedEngineers],
+          floors: [...selectedFloors],
+          parts: [...selectedParts],
+          priority,
+          notes
+        } : task);
       } else {
         tasks.unshift({
           id: Date.now(),
@@ -1122,7 +1354,394 @@
     cancelEditBtn.addEventListener("click", resetFormMode);
     cancelEditTopBtn.addEventListener("click", resetFormMode);
 
-    // أحداث إدارة القوائم
+    // ==================== منطق اجتماعات الموقع واستخراج نص PDF ====================
+    async function extractTextFromPdfFile(file) {
+      if (!window.pdfjsLib) {
+        return { text: "", pages: 0 };
+      }
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = "";
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          const page = await pdf.getPage(pageNum);
+          const content = await page.getTextContent();
+          const pageStr = content.items.map(item => item.str).join(" ");
+          fullText += pageStr + "\n";
+        }
+        return { text: fullText.trim(), pages: pdf.numPages };
+      } catch (err) {
+        return { text: "", pages: 0 };
+      }
+    }
+
+    meetingPdfInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      isExtractingPdf = true;
+      meetingPdfStatus.className = "mt-2 text-xs font-medium text-amber-700";
+      meetingPdfStatus.textContent = "⏳ جاري قراءة ملف الـ PDF واستخراج النص للبحث...";
+      meetingPdfStatus.classList.remove("hidden");
+
+      draftPdfBlob = file;
+      draftPdfName = file.name;
+      draftPdfSize = file.size;
+
+      const result = await extractTextFromPdfFile(file);
+      draftPdfText = result.text;
+      draftPdfPages = result.pages;
+      isExtractingPdf = false;
+
+      existingPdfRow.classList.remove("hidden");
+      existingPdfName.textContent = `📄 ${draftPdfName} (${formatFileSize(draftPdfSize)})`;
+
+      if (draftPdfText.length > 15) {
+        meetingPdfStatus.className = "mt-2 text-xs font-medium text-emerald-700";
+        meetingPdfStatus.textContent = `✓ تم استخراج النص من ${draftPdfPages} صفحة بنجاح (جاهز للبحث في البنود)`;
+      } else {
+        meetingPdfStatus.className = "mt-2 text-xs font-medium text-orange-700";
+        meetingPdfStatus.textContent = "⚠️ تم إرفاق الملف، لكنه يبدو مصوّرًا (سكانر). اكتب أو الصق أهم البنود في خانة الملخص أدناه لتسهيل البحث.";
+      }
+    });
+
+    removeExistingPdfBtn.addEventListener("click", () => {
+      draftPdfBlob = null;
+      draftPdfName = "";
+      draftPdfSize = 0;
+      draftPdfText = "";
+      draftPdfPages = 0;
+      meetingPdfInput.value = "";
+      existingPdfRow.classList.add("hidden");
+      meetingPdfStatus.classList.add("hidden");
+    });
+
+    function resetMeetingForm() {
+      editingMeetingId = null;
+      meetingNumberInput.value = "";
+      meetingDateInput.value = new Date().toISOString().slice(0, 10);
+      meetingTitleInput.value = "";
+      meetingAttendeesInput.value = "";
+      meetingNotesInput.value = "";
+      meetingPdfInput.value = "";
+      draftPdfBlob = null;
+      draftPdfName = "";
+      draftPdfSize = 0;
+      draftPdfText = "";
+      draftPdfPages = 0;
+      existingPdfRow.classList.add("hidden");
+      meetingPdfStatus.classList.add("hidden");
+      meetingFormError.classList.add("hidden");
+
+      meetingFormHeading.textContent = "📁 إضافة محضر اجتماع موقع";
+      submitMeetingBtn.textContent = "+ حفظ محضر الاجتماع";
+      submitMeetingBtn.className = "flex-1 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer";
+      cancelMeetingEditBtn.classList.add("hidden");
+      cancelMeetingEditTopBtn.classList.add("hidden");
+      meetingFormSection.classList.remove("ring-2", "ring-amber-400", "border-amber-300");
+    }
+
+    function startEditMeeting(meeting) {
+      editingMeetingId = meeting.id;
+      pendingDeleteMeetingId = null;
+
+      meetingNumberInput.value = meeting.number || "";
+      meetingDateInput.value = meeting.date || "";
+      meetingTitleInput.value = meeting.title || "";
+      meetingAttendeesInput.value = meeting.attendees || "";
+      meetingNotesInput.value = meeting.notes || "";
+      meetingPdfInput.value = "";
+
+      draftPdfBlob = meeting.pdfBlob || null;
+      draftPdfName = meeting.pdfName || "";
+      draftPdfSize = meeting.pdfSize || 0;
+      draftPdfText = meeting.pdfText || "";
+      draftPdfPages = meeting.pdfPages || 0;
+
+      if (draftPdfName) {
+        existingPdfRow.classList.remove("hidden");
+        existingPdfName.textContent = `📄 ${draftPdfName} ${draftPdfSize ? "(" + formatFileSize(draftPdfSize) + ")" : ""}`;
+      } else {
+        existingPdfRow.classList.add("hidden");
+      }
+      meetingPdfStatus.classList.add("hidden");
+      meetingFormError.classList.add("hidden");
+
+      meetingFormHeading.textContent = "✏️ تعديل بيانات محضر الاجتماع";
+      submitMeetingBtn.textContent = "💾 حفظ التعديلات";
+      submitMeetingBtn.className = "flex-1 bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer";
+      cancelMeetingEditBtn.classList.remove("hidden");
+      cancelMeetingEditTopBtn.classList.remove("hidden");
+      meetingFormSection.classList.add("ring-2", "ring-amber-400", "border-amber-300");
+
+      meetingFormSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      meetingNumberInput.focus();
+    }
+
+    function findMatchSnippet(text, query) {
+      if (!text || !query) return null;
+      const lower = text.toLowerCase();
+      const idx = lower.indexOf(query);
+      if (idx === -1) return null;
+      const start = Math.max(0, idx - 45);
+      const end = Math.min(text.length, idx + query.length + 65);
+      const prefix = start > 0 ? "..." : "";
+      const suffix = end < text.length ? "..." : "";
+      return {
+        before: prefix + text.slice(start, idx),
+        match: text.slice(idx, idx + query.length),
+        after: text.slice(idx + query.length, end) + suffix
+      };
+    }
+
+    function openMeetingPdf(meeting) {
+      if (!meeting.pdfBlob) return;
+      const url = URL.createObjectURL(meeting.pdfBlob);
+      const win = window.open(url, "_blank");
+      if (!win) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = meeting.pdfName || `meeting_${meeting.id}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    function renderMeetings() {
+      navMeetingsBadge.textContent = meetings.length;
+      const query = meetingSearchInput.value.trim().toLowerCase();
+      clearMeetingSearchBtn.classList.toggle("hidden", query === "");
+
+      const sorted = [...meetings].sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.id - a.id);
+      const filtered = sorted.filter(m => {
+        if (!query) return true;
+        const combined = `${m.number} ${m.date} ${m.title || ""} ${m.attendees || ""} ${m.notes || ""} ${m.pdfText || ""} ${m.pdfName || ""}`.toLowerCase();
+        return combined.includes(query);
+      });
+
+      meetingsVisibleLabel.textContent = `عرض ${filtered.length} من ${meetings.length} محضر`;
+      meetingsList.innerHTML = "";
+
+      if (meetings.length === 0) {
+        meetingsList.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-slate-500 border border-dashed border-slate-300">لا توجد محاضر اجتماعات محفوظة بعد. أضف أول محضر من النموذج بالأعلى.</div>`;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        meetingsList.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-slate-500 border border-dashed border-slate-300">لم يتم العثور على هذا البند في أي محضر محفوظ.</div>`;
+        return;
+      }
+
+      filtered.forEach(meeting => {
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5";
+
+        const topRow = document.createElement("div");
+        topRow.className = "flex items-start justify-between gap-3";
+
+        const headInfo = document.createElement("div");
+        headInfo.className = "min-w-0 flex-1";
+
+        const badgesRow = document.createElement("div");
+        badgesRow.className = "flex items-center gap-2 flex-wrap";
+
+        const numBadge = document.createElement("span");
+        numBadge.className = "text-xs bg-slate-900 text-amber-300 font-bold px-2.5 py-1 rounded-lg";
+        numBadge.textContent = meeting.number;
+        badgesRow.appendChild(numBadge);
+
+        const dateBadge = document.createElement("span");
+        dateBadge.className = "text-xs bg-slate-100 text-slate-700 font-medium px-2.5 py-1 rounded-lg";
+        dateBadge.textContent = `📅 ${formatIsoDateArabic(meeting.date)}`;
+        badgesRow.appendChild(dateBadge);
+
+        if (meeting.pdfName) {
+          const pdfTag = document.createElement("span");
+          pdfTag.className = "text-xs bg-red-50 text-red-700 border border-red-200 font-bold px-2 py-0.5 rounded-md";
+          pdfTag.textContent = `PDF${meeting.pdfPages ? " • " + meeting.pdfPages + " ص" : ""}`;
+          badgesRow.appendChild(pdfTag);
+        }
+
+        headInfo.appendChild(badgesRow);
+
+        if (meeting.title) {
+          const titleEl = document.createElement("h3");
+          titleEl.className = "font-bold text-slate-800 text-base mt-2";
+          titleEl.textContent = meeting.title;
+          headInfo.appendChild(titleEl);
+        }
+
+        if (meeting.attendees) {
+          const attEl = document.createElement("p");
+          attEl.className = "text-xs text-slate-600 mt-1.5";
+          attEl.textContent = `👥 الحضور: ${meeting.attendees}`;
+          headInfo.appendChild(attEl);
+        }
+
+        topRow.appendChild(headInfo);
+        card.appendChild(topRow);
+
+        // إظهار سطر المطابقة عند البحث في البنود أو نص الـ PDF
+        if (query) {
+          const snippet = findMatchSnippet(meeting.pdfText, query) || findMatchSnippet(meeting.notes, query);
+          if (snippet) {
+            const matchBox = document.createElement("div");
+            matchBox.className = "text-xs bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-slate-800 leading-relaxed";
+            const label = document.createElement("span");
+            label.className = "font-bold text-amber-800 ml-1";
+            label.textContent = "🔎 تطابق في المحضر:";
+            const beforeSpan = document.createElement("span");
+            beforeSpan.textContent = snippet.before;
+            const mark = document.createElement("mark");
+            mark.className = "bg-amber-300 text-slate-950 font-bold px-1 rounded";
+            mark.textContent = snippet.match;
+            const afterSpan = document.createElement("span");
+            afterSpan.textContent = snippet.after;
+
+            matchBox.appendChild(label);
+            matchBox.appendChild(beforeSpan);
+            matchBox.appendChild(mark);
+            matchBox.appendChild(afterSpan);
+            card.appendChild(matchBox);
+          }
+        }
+
+        if (meeting.notes) {
+          const notesEl = document.createElement("p");
+          notesEl.className = "text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5 border border-slate-100 whitespace-pre-line leading-relaxed";
+          notesEl.textContent = meeting.notes;
+          card.appendChild(notesEl);
+        }
+
+        // شريط أزرار المحضر (فتح PDF + تعديل + حذف)
+        const footerRow = document.createElement("div");
+        footerRow.className = "flex items-center justify-between gap-2 pt-2 border-t border-slate-100 flex-wrap";
+
+        const leftBtns = document.createElement("div");
+        leftBtns.className = "flex items-center gap-2 flex-wrap";
+
+        if (meeting.pdfBlob) {
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-colors cursor-pointer";
+          openBtn.textContent = "📄 فتح محضر PDF";
+          openBtn.addEventListener("click", () => openMeetingPdf(meeting));
+          leftBtns.appendChild(openBtn);
+        } else {
+          const noPdfSpan = document.createElement("span");
+          noPdfSpan.className = "text-[11px] text-slate-400";
+          noPdfSpan.textContent = "بدون مرفق PDF";
+          leftBtns.appendChild(noPdfSpan);
+        }
+
+        const rightBtns = document.createElement("div");
+        rightBtns.className = "flex items-center gap-1.5";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "text-xs text-slate-600 hover:text-amber-700 hover:bg-amber-50 font-bold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer";
+        editBtn.textContent = "✏️ تعديل";
+        editBtn.addEventListener("click", () => startEditMeeting(meeting));
+        rightBtns.appendChild(editBtn);
+
+        if (pendingDeleteMeetingId === meeting.id) {
+          const confirmBtn = document.createElement("button");
+          confirmBtn.type = "button";
+          confirmBtn.className = "bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer";
+          confirmBtn.textContent = "تأكيد الحذف";
+          confirmBtn.addEventListener("click", () => deleteMeeting(meeting.id));
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold px-2 py-1.5 rounded-lg cursor-pointer";
+          cancelBtn.textContent = "إلغاء";
+          cancelBtn.addEventListener("click", () => { pendingDeleteMeetingId = null; renderMeetings(); });
+
+          rightBtns.appendChild(confirmBtn);
+          rightBtns.appendChild(cancelBtn);
+        } else {
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "text-xs text-slate-400 hover:text-red-600 font-medium px-2 py-1.5 rounded-lg transition-colors cursor-pointer";
+          deleteBtn.textContent = "🗑️ حذف";
+          deleteBtn.addEventListener("click", () => { pendingDeleteMeetingId = meeting.id; renderMeetings(); });
+          rightBtns.appendChild(deleteBtn);
+        }
+
+        footerRow.appendChild(leftBtns);
+        footerRow.appendChild(rightBtns);
+        card.appendChild(footerRow);
+        meetingsList.appendChild(card);
+      });
+    }
+
+    async function deleteMeeting(id) {
+      pendingDeleteMeetingId = null;
+      if (editingMeetingId === id) resetMeetingForm();
+      meetings = meetings.filter(m => m.id !== id);
+      await dbDeleteMeeting(id);
+      renderMeetings();
+    }
+
+    meetingForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (isExtractingPdf) {
+        meetingFormError.textContent = "انتظر لحظة حتى ينتهي استخراج النص من ملف الـ PDF...";
+        meetingFormError.classList.remove("hidden");
+        return;
+      }
+
+      const number = meetingNumberInput.value.trim();
+      const date = meetingDateInput.value;
+      const title = meetingTitleInput.value.trim();
+      const attendees = meetingAttendeesInput.value.trim();
+      const notes = meetingNotesInput.value.trim();
+
+      if (!number || !date) {
+        meetingFormError.textContent = "من فضلك اكتب رقم الاجتماع وحدد التاريخ.";
+        meetingFormError.classList.remove("hidden");
+        return;
+      }
+
+      meetingFormError.classList.add("hidden");
+
+      const meetingObj = {
+        id: editingMeetingId !== null ? editingMeetingId : Date.now(),
+        number,
+        date,
+        title,
+        attendees,
+        notes,
+        pdfName: draftPdfName,
+        pdfSize: draftPdfSize,
+        pdfBlob: draftPdfBlob,
+        pdfText: draftPdfText,
+        pdfPages: draftPdfPages,
+        updatedAt: Date.now()
+      };
+
+      if (editingMeetingId !== null) {
+        meetings = meetings.map(m => m.id === editingMeetingId ? meetingObj : m);
+      } else {
+        meetings.unshift(meetingObj);
+      }
+
+      await dbPutMeeting(meetingObj);
+      resetMeetingForm();
+      renderMeetings();
+    });
+
+    cancelMeetingEditBtn.addEventListener("click", resetMeetingForm);
+    cancelMeetingEditTopBtn.addEventListener("click", resetMeetingForm);
+    meetingSearchInput.addEventListener("input", renderMeetings);
+    clearMeetingSearchBtn.addEventListener("click", () => {
+      meetingSearchInput.value = "";
+      renderMeetings();
+    });
+
+    // ==================== أحداث عامة ====================
     toggleListsBtn.addEventListener("click", () => openListsPanel());
     closeListsBtn.addEventListener("click", () => listsPanel.classList.add("hidden"));
     quickManageEngineersBtn.addEventListener("click", () => openListsPanel("engineers"));
@@ -1134,15 +1753,11 @@
     tabParts.addEventListener("click", () => { activeListTab = "parts"; renderAllLists(); });
     addListItemsBtn.addEventListener("click", addBulkListItems);
 
-    // أحداث البحث والفلترة
     searchInput.addEventListener("input", renderTasks);
     filterEngineer.addEventListener("change", renderTasks);
     filterFloor.addEventListener("change", renderTasks);
     statusPills.forEach(btn => {
-      btn.addEventListener("click", () => {
-        statusFilter = btn.dataset.status;
-        renderTasks();
-      });
+      btn.addEventListener("click", () => { statusFilter = btn.dataset.status; renderTasks(); });
     });
     resetFiltersBtn.addEventListener("click", () => {
       searchInput.value = "";
@@ -1152,7 +1767,6 @@
       renderTasks();
     });
 
-    // تحديث تلقائي كل دقيقة لفحص الحذف بعد 48 ساعة وتحديث عدادات الوقت
     let autoCleanupTimer = null;
     if (autoCleanupTimer) clearInterval(autoCleanupTimer);
     autoCleanupTimer = setInterval(renderTasks, 60 * 1000);
@@ -1160,35 +1774,49 @@
     // دعم تثبيت التطبيق على الموبايل (PWA Install Prompt)
     let deferredInstallPrompt = null;
     const installAppBtn = document.getElementById("installAppBtn");
-
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      if (installAppBtn) {
-        installAppBtn.classList.remove("hidden");
-      }
+      if (installAppBtn) installAppBtn.classList.remove("hidden");
     });
-
     if (installAppBtn) {
       installAppBtn.addEventListener("click", async () => {
         if (!deferredInstallPrompt) return;
         deferredInstallPrompt.prompt();
-        try {
-          await deferredInstallPrompt.userChoice;
-        } catch (err) {}
+        try { await deferredInstallPrompt.userChoice; } catch (err) {}
         deferredInstallPrompt = null;
         installAppBtn.classList.add("hidden");
       });
     }
-
     window.addEventListener("appinstalled", () => {
       deferredInstallPrompt = null;
-      if (installAppBtn) {
-        installAppBtn.classList.add("hidden");
-      }
+      if (installAppBtn) installAppBtn.classList.add("hidden");
     });
 
-    
+    // التشغيل الأولي للتطبيق وتحميل أرشيف الاجتماعات من IndexedDB
+    async function initApp() {
+      switchMainTab("tasks");
+      resetMeetingForm();
+      renderAllLists();
+      renderTasks();
+
+      await openMeetingsDB();
+      const stored = await dbGetAllMeetings();
+      if (stored && stored.length > 0) {
+        meetings = stored;
+      } else {
+        let alreadySeeded = false;
+        try { alreadySeeded = localStorage.getItem(STORAGE_MEETINGS_SEEDED_KEY) === "1"; } catch (e) {}
+        if (!alreadySeeded) {
+          meetings = [SAMPLE_MEETING];
+          await dbPutMeeting(SAMPLE_MEETING);
+          try { localStorage.setItem(STORAGE_MEETINGS_SEEDED_KEY, "1"); } catch (e) {}
+        }
+      }
+      renderMeetings();
+    }
+
+
     // تسجيل Service Worker لتفعيل تثبيت التطبيق (PWA) على GitHub Pages
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       window.addEventListener("load", () => {
@@ -1196,9 +1824,7 @@
       });
     }
 
-    // تشغيل العرض الأولي عند فتح الصفحة
-    renderAllLists();
-    renderTasks();
+    initApp();
   </script>
 </body>
 </html>
