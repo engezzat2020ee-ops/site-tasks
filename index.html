@@ -58,6 +58,13 @@
           >
             ⚙️ قوائم الموقع (المهندسين / الأدوار / Parts)
           </button>
+          <button
+            id="toggleBackupBtn"
+            type="button"
+            class="bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+          >
+            💾 نسخة احتياطية (JSON)
+          </button>
         </div>
       </div>
     </header>
@@ -81,6 +88,43 @@
         <span id="navMeetingsBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
       </button>
     </nav>
+
+    <!-- قسم النسخ الاحتياطي والاستعادة (JSON) -->
+    <section id="backupPanel" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-emerald-200 mb-5">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-base font-bold text-slate-800">💾 النسخ الاحتياطي والاستعادة (JSON)</h2>
+        <button
+          id="closeBackupBtn"
+          type="button"
+          class="text-xs text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
+        >
+          إغلاق ✕
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3.5 leading-relaxed">
+        حمّل ملف JSON واحد يحتوي على كل مهامك، وقوائم المهندسين والأدوار والأجزاء، ومحاضر الاجتماعات بملفات الـ PDF بتاعتها — وتقدر تستعيده في أي وقت أو على أي موبايل تاني.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button
+          id="exportBackupBtn"
+          type="button"
+          class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+        >
+          <span>⬇️ تحميل نسخة احتياطية (JSON)</span>
+        </button>
+
+        <label
+          for="importBackupInput"
+          class="bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 text-center"
+        >
+          <span>⬆️ استعادة نسخة احتياطية (JSON)</span>
+        </label>
+        <input id="importBackupInput" type="file" accept="application/json,.json" class="hidden" />
+      </div>
+
+      <p id="backupFeedback" class="hidden mt-3 text-xs font-bold rounded-xl px-3 py-2"></p>
+    </section>
 
     <!-- قسم إدارة قوائم الموقع (المهندسين + الأدوار + الـ Parts) -->
     <section id="listsPanel" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-amber-200 mb-5">
@@ -610,6 +654,23 @@
         try {
           const tx = dbInstance.transaction(MEETINGS_STORE, "readwrite");
           tx.objectStore(MEETINGS_STORE).put(meeting);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
+    function dbClearMeetings() {
+      return new Promise((resolve) => {
+        if (!dbInstance) {
+          resolve(false);
+          return;
+        }
+        try {
+          const tx = dbInstance.transaction(MEETINGS_STORE, "readwrite");
+          tx.objectStore(MEETINGS_STORE).clear();
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
         } catch (err) {
@@ -1815,6 +1876,176 @@
       }
       renderMeetings();
     }
+
+    // ==================== النسخ الاحتياطي والاستعادة (JSON شامل PDF) ====================
+    const backupPanel = document.getElementById("backupPanel");
+    const toggleBackupBtn = document.getElementById("toggleBackupBtn");
+    const closeBackupBtn = document.getElementById("closeBackupBtn");
+    const exportBackupBtn = document.getElementById("exportBackupBtn");
+    const importBackupInput = document.getElementById("importBackupInput");
+    const backupFeedback = document.getElementById("backupFeedback");
+
+    function showBackupMessage(text, isError = false) {
+      backupFeedback.textContent = text;
+      backupFeedback.className = isError
+        ? "mt-3 text-xs font-bold rounded-xl px-3 py-2 bg-red-50 text-red-700 border border-red-200"
+        : "mt-3 text-xs font-bold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200";
+      backupFeedback.classList.remove("hidden");
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = reader.result || "";
+          const base64 = typeof result === "string" && result.includes(",") ? result.split(",")[1] : "";
+          resolve(base64);
+        };
+        reader.onerror = () => reject(new Error("read failed"));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function base64ToBlob(base64, mimeType = "application/pdf") {
+      try {
+        const byteChars = atob(base64);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+          byteNumbers[i] = byteChars.charCodeAt(i);
+        }
+        return new Blob([new Uint8Array(byteNumbers)], { type: mimeType });
+      } catch (err) {
+        return null;
+      }
+    }
+
+    toggleBackupBtn.addEventListener("click", () => {
+      backupPanel.classList.toggle("hidden");
+      backupFeedback.classList.add("hidden");
+    });
+    closeBackupBtn.addEventListener("click", () => backupPanel.classList.add("hidden"));
+
+    exportBackupBtn.addEventListener("click", async () => {
+      try {
+        showBackupMessage("⏳ جاري تجهيز النسخة الاحتياطية (شاملة المهام والمحاضر)...");
+
+        const serializedMeetings = [];
+        for (const m of meetings) {
+          let pdfBase64 = null;
+          if (m.pdfBlob) {
+            try {
+              pdfBase64 = await blobToBase64(m.pdfBlob);
+            } catch (err) {
+              pdfBase64 = null;
+            }
+          }
+          serializedMeetings.push({
+            id: m.id,
+            number: m.number,
+            date: m.date,
+            title: m.title || "",
+            attendees: m.attendees || "",
+            notes: m.notes || "",
+            pdfName: m.pdfName || "",
+            pdfSize: m.pdfSize || 0,
+            pdfText: m.pdfText || "",
+            pdfPages: m.pdfPages || 0,
+            updatedAt: m.updatedAt || Date.now(),
+            pdfBase64
+          });
+        }
+
+        const backupData = {
+          app: "site-tasks-pwa",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          engineers,
+          floors,
+          parts,
+          tasks,
+          meetings: serializedMeetings
+        };
+
+        const jsonStr = JSON.stringify(backupData, null, 2);
+        const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const dateTag = new Date().toISOString().slice(0, 10);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `site-tasks-backup-${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+        showBackupMessage(`✓ تم تحميل النسخة الاحتياطية بنجاح (${tasks.length} مهمة، ${meetings.length} محضر).`);
+      } catch (err) {
+        showBackupMessage("حدث خطأ أثناء تجهيز النسخة الاحتياطية. حاول مرة أخرى.", true);
+      }
+    });
+
+    importBackupInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      try {
+        showBackupMessage("⏳ جاري قراءة واستعادة النسخة الاحتياطية...");
+        const text = await file.text();
+        const data = JSON.parse(text);
+
+        if (!data || !Array.isArray(data.tasks)) {
+          showBackupMessage("الملف غير صالح — تأكد إنه ملف نسخة احتياطية JSON من هذا التطبيق.", true);
+          importBackupInput.value = "";
+          return;
+        }
+
+        if (Array.isArray(data.engineers)) engineers = data.engineers;
+        if (Array.isArray(data.floors)) floors = data.floors;
+        if (Array.isArray(data.parts)) parts = data.parts;
+        tasks = data.tasks.map(normalizeTask);
+
+        saveToStorage(STORAGE_ENGINEERS_KEY, engineers);
+        saveToStorage(STORAGE_FLOORS_KEY, floors);
+        saveToStorage(STORAGE_PARTS_KEY, parts);
+        saveToStorage(STORAGE_TASKS_KEY, tasks);
+
+        if (Array.isArray(data.meetings)) {
+          const restoredMeetings = data.meetings.map(m => ({
+            id: m.id || Date.now() + Math.floor(Math.random() * 1000),
+            number: m.number || "",
+            date: m.date || "",
+            title: m.title || "",
+            attendees: m.attendees || "",
+            notes: m.notes || "",
+            pdfName: m.pdfName || "",
+            pdfSize: m.pdfSize || 0,
+            pdfText: m.pdfText || "",
+            pdfPages: m.pdfPages || 0,
+            updatedAt: m.updatedAt || Date.now(),
+            pdfBlob: m.pdfBase64 ? base64ToBlob(m.pdfBase64, "application/pdf") : null
+          }));
+
+          meetings = restoredMeetings;
+          await dbClearMeetings();
+          for (const m of restoredMeetings) {
+            await dbPutMeeting(m);
+          }
+          try { localStorage.setItem(STORAGE_MEETINGS_SEEDED_KEY, "1"); } catch (err) {}
+        }
+
+        resetFormMode();
+        resetMeetingForm();
+        renderAllLists();
+        renderTasks();
+        renderMeetings();
+
+        showBackupMessage(`✓ تم استعادة النسخة الاحتياطية بنجاح (${tasks.length} مهمة، ${meetings.length} محضر)!`);
+      } catch (err) {
+        showBackupMessage("تعذّر قراءة ملف النسخة الاحتياطية — تأكد إن الملف بصيغة JSON سليمة.", true);
+      } finally {
+        importBackupInput.value = "";
+      }
+    });
 
 
     // تسجيل Service Worker لتفعيل تثبيت التطبيق (PWA) على GitHub Pages
