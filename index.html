@@ -668,25 +668,52 @@
       </section>
     </div>
 
-    <!-- نافذة عرض الصورة بالحجم الكامل داخل التطبيق مباشرة -->
-    <div id="photoLightbox" class="hidden fixed inset-0 z-50 bg-slate-950/90 p-4 flex items-center justify-center">
+    <!-- نافذة عرض الصورة بالحجم الكامل داخل التطبيق مباشرة (مع التنقل بين الصور والتكبير) -->
+    <div id="photoLightbox" class="hidden fixed inset-0 z-50 bg-slate-950/95 p-3 sm:p-4 flex items-center justify-center">
       <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
-        <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
-          <span id="lightboxDate" class="text-xs text-slate-300 font-medium"></span>
+        <div class="bg-slate-900 text-white px-3 py-2.5 flex items-center justify-between gap-2">
+          <span id="lightboxCounter" class="shrink-0 text-xs font-bold bg-slate-800 text-amber-300 px-2.5 py-1 rounded-lg tabular-nums">1 من 1</span>
+          <span id="lightboxDate" class="flex-1 text-center text-xs text-slate-300 font-medium"></span>
           <button
             id="closeLightboxBtn"
             type="button"
-            class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+            class="shrink-0 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"
           >
             إغلاق ✕
           </button>
         </div>
-        <div class="bg-slate-950 flex items-center justify-center max-h-[65vh] overflow-hidden">
-          <img id="lightboxImg" src="" alt="صورة الموقع" class="max-w-full max-h-[65vh] object-contain" />
+        <div
+          id="lightboxStage"
+          class="relative bg-slate-950 flex items-center justify-center max-h-[62vh] overflow-hidden select-none"
+          style="touch-action: none;"
+        >
+          <img
+            id="lightboxImg"
+            src=""
+            alt="صورة الموقع"
+            draggable="false"
+            class="max-w-full max-h-[62vh] object-contain will-change-transform"
+            style="transform: translate3d(0px, 0px, 0) scale(1); transition: transform 0.12s ease-out;"
+          />
+          <button
+            id="lightboxPrevBtn"
+            type="button"
+            aria-label="الصورة السابقة"
+            title="الصورة السابقة"
+            class="absolute top-1/2 right-1 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-slate-900/70 hover:bg-slate-900 active:bg-slate-800 text-white text-xl font-bold leading-none flex items-center justify-center cursor-pointer backdrop-blur-sm transition-opacity"
+          >›</button>
+          <button
+            id="lightboxNextBtn"
+            type="button"
+            aria-label="الصورة التالية"
+            title="الصورة التالية"
+            class="absolute top-1/2 left-1 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-slate-900/70 hover:bg-slate-900 active:bg-slate-800 text-white text-xl font-bold leading-none flex items-center justify-center cursor-pointer backdrop-blur-sm transition-opacity"
+          >‹</button>
         </div>
-        <div class="p-4 space-y-2">
+        <div class="p-3 space-y-2">
           <p id="lightboxDesc" class="text-sm font-bold text-slate-800"></p>
           <div id="lightboxBadges" class="flex items-center gap-1.5 flex-wrap"></div>
+          <p class="text-[10px] text-slate-400 leading-relaxed">اسحب يمين أو شمال للتنقل بين الصور • اضغط مرتين للتكبير • استخدم إصبعين للتكبير والتحريك</p>
         </div>
       </div>
     </div>
@@ -2499,6 +2526,10 @@
     const lightboxDate = document.getElementById("lightboxDate");
     const lightboxDesc = document.getElementById("lightboxDesc");
     const lightboxBadges = document.getElementById("lightboxBadges");
+    const lightboxStage = document.getElementById("lightboxStage");
+    const lightboxCounter = document.getElementById("lightboxCounter");
+    const lightboxPrevBtn = document.getElementById("lightboxPrevBtn");
+    const lightboxNextBtn = document.getElementById("lightboxNextBtn");
 
     function compressImageFile(file, maxDim = 1280, quality = 0.78) {
       return new Promise((resolve) => {
@@ -2665,13 +2696,100 @@
       photoDescInput.focus();
     }
 
-    function openPhotoLightbox(photo) {
-      if (!photo.imageBlob) return;
+    // ===== عارض الصور: تنقل بين الصور (سحب + أسهم) مع عداد، وتكبير بالإصبعين وبالضغط المزدوج =====
+    // قائمة الصور المعروضة حاليًا (بنفس ترتيب وفلتر شبكة الصور)
+    let lightboxList = [];
+    let lightboxIndex = 0;
+    let lightboxScale = 1;
+    let lightboxX = 0;
+    let lightboxY = 0;
+
+    const LIGHTBOX_MAX_SCALE = 6;
+    const LIGHTBOX_DOUBLE_TAP_SCALE = 2.6;
+    const LIGHTBOX_SWIPE_MIN = 45;
+
+    const lightboxPointers = new Map();
+    let lightboxPanStart = null;
+    let lightboxSwipeStart = null;
+    let lightboxPinchStart = null;
+    let lightboxLastTapAt = 0;
+    let lightboxLastTapX = 0;
+    let lightboxLastTapY = 0;
+
+    function applyLightboxTransform(animate) {
+      lightboxImg.style.transition = animate === false ? "none" : "transform 0.12s ease-out";
+      lightboxImg.style.transform = `translate3d(${lightboxX}px, ${lightboxY}px, 0) scale(${lightboxScale})`;
+    }
+
+    function clampLightboxPan() {
+      const baseW = lightboxImg.clientWidth || 0;
+      const baseH = lightboxImg.clientHeight || 0;
+      const maxX = Math.max(0, (baseW * lightboxScale - lightboxStage.clientWidth) / 2);
+      const maxY = Math.max(0, (baseH * lightboxScale - lightboxStage.clientHeight) / 2);
+      lightboxX = Math.min(maxX, Math.max(-maxX, lightboxX));
+      lightboxY = Math.min(maxY, Math.max(-maxY, lightboxY));
+    }
+
+    function resetLightboxZoom(animate) {
+      lightboxScale = 1;
+      lightboxX = 0;
+      lightboxY = 0;
+      applyLightboxTransform(animate);
+    }
+
+    function zoomLightboxAt(targetScale, clientX, clientY) {
+      const rect = lightboxStage.getBoundingClientRect();
+      const cx = clientX - rect.left - rect.width / 2;
+      const cy = clientY - rect.top - rect.height / 2;
+      const nextScale = Math.min(LIGHTBOX_MAX_SCALE, Math.max(1, targetScale));
+      if (lightboxScale <= 0) lightboxScale = 1;
+      lightboxX = cx - ((cx - lightboxX) * nextScale) / lightboxScale;
+      lightboxY = cy - ((cy - lightboxY) * nextScale) / lightboxScale;
+      lightboxScale = nextScale;
+      if (lightboxScale <= 1.001) {
+        lightboxScale = 1;
+        lightboxX = 0;
+        lightboxY = 0;
+      }
+      clampLightboxPan();
+      applyLightboxTransform();
+    }
+
+    function pointerDistance() {
+      const pts = Array.from(lightboxPointers.values());
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    }
+
+    function pointerMid() {
+      const pts = Array.from(lightboxPointers.values());
+      return { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    }
+
+    function updateLightboxArrows() {
+      const total = lightboxList.length;
+      const atStart = lightboxIndex <= 0;
+      const atEnd = lightboxIndex >= total - 1;
+      lightboxPrevBtn.classList.toggle("opacity-30", atStart);
+      lightboxPrevBtn.classList.toggle("pointer-events-none", atStart);
+      lightboxNextBtn.classList.toggle("opacity-30", atEnd);
+      lightboxNextBtn.classList.toggle("pointer-events-none", atEnd);
+      const single = total <= 1;
+      lightboxPrevBtn.classList.toggle("hidden", single);
+      lightboxNextBtn.classList.toggle("hidden", single);
+    }
+
+    function renderLightboxPhoto() {
+      const photo = lightboxList[lightboxIndex];
+      if (!photo) return;
+
       if (activeLightboxUrl) URL.revokeObjectURL(activeLightboxUrl);
-      activeLightboxUrl = URL.createObjectURL(photo.imageBlob);
+      activeLightboxUrl = photo.imageBlob ? URL.createObjectURL(photo.imageBlob) : "";
       lightboxImg.src = activeLightboxUrl;
+      resetLightboxZoom(false);
+
       lightboxDate.textContent = `📅 ${formatArabicDate(photo.createdAt)}`;
       lightboxDesc.textContent = photo.description || "بدون وصف";
+      lightboxCounter.textContent = `${lightboxIndex + 1} من ${lightboxList.length}`;
 
       lightboxBadges.innerHTML = "";
       if (photo.floors && photo.floors.length > 0) {
@@ -2692,35 +2810,225 @@
         b.textContent = `⚡ ${photo.systems.join("، ")}`;
         lightboxBadges.appendChild(b);
       }
+
+      updateLightboxArrows();
+    }
+
+    function showLightboxPhotoAt(index) {
+      if (lightboxList.length === 0) return;
+      const next = Math.min(lightboxList.length - 1, Math.max(0, index));
+      if (next === lightboxIndex && lightboxImg.src) {
+        resetLightboxZoom();
+        return;
+      }
+      lightboxIndex = next;
+      renderLightboxPhoto();
+    }
+
+    function showNextPhoto() {
+      if (lightboxIndex >= lightboxList.length - 1) {
+        resetLightboxZoom();
+        return;
+      }
+      lightboxIndex += 1;
+      renderLightboxPhoto();
+    }
+
+    function showPrevPhoto() {
+      if (lightboxIndex <= 0) {
+        resetLightboxZoom();
+        return;
+      }
+      lightboxIndex -= 1;
+      renderLightboxPhoto();
+    }
+
+    function openPhotoLightbox(photo, listOverride) {
+      if (!photo || !photo.imageBlob) return;
+      let list = Array.isArray(listOverride) ? listOverride.filter((p) => p && p.imageBlob) : [];
+      if (list.length === 0) list = getFilteredPhotos().filter((p) => p && p.imageBlob);
+      let idx = list.findIndex((p) => p.id === photo.id);
+      if (idx === -1) {
+        list = [photo];
+        idx = 0;
+      }
+      lightboxList = list;
+      lightboxIndex = idx;
+      lightboxPointers.clear();
+      lightboxPanStart = null;
+      lightboxSwipeStart = null;
+      lightboxPinchStart = null;
+      lightboxLastTapAt = 0;
+      renderLightboxPhoto();
       photoLightbox.classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
     }
 
     function closePhotoLightbox() {
       photoLightbox.classList.add("hidden");
       lightboxImg.src = "";
+      lightboxPointers.clear();
+      lightboxPanStart = null;
+      lightboxSwipeStart = null;
+      lightboxPinchStart = null;
+      resetLightboxZoom(false);
+      document.body.classList.remove("overflow-hidden");
       if (activeLightboxUrl) {
         URL.revokeObjectURL(activeLightboxUrl);
         activeLightboxUrl = null;
       }
     }
 
+    lightboxPrevBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showPrevPhoto();
+    });
+    lightboxNextBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showNextPhoto();
+    });
+
+    lightboxStage.addEventListener("pointerdown", (e) => {
+      if (photoLightbox.classList.contains("hidden")) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      try { lightboxStage.setPointerCapture(e.pointerId); } catch (err) {}
+      lightboxPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      lightboxImg.style.transition = "none";
+
+      if (lightboxPointers.size === 1) {
+        lightboxPanStart = { x: e.clientX, y: e.clientY, tx: lightboxX, ty: lightboxY };
+        lightboxSwipeStart = { x: e.clientX, y: e.clientY, t: Date.now() };
+        lightboxPinchStart = null;
+      } else if (lightboxPointers.size === 2) {
+        const rect = lightboxStage.getBoundingClientRect();
+        const mid = pointerMid();
+        lightboxPinchStart = {
+          dist: pointerDistance(),
+          scale: lightboxScale,
+          x: lightboxX,
+          y: lightboxY,
+          midX: mid.x,
+          midY: mid.y,
+          anchorX: mid.x - rect.left - rect.width / 2,
+          anchorY: mid.y - rect.top - rect.height / 2,
+        };
+        lightboxSwipeStart = null;
+        lightboxPanStart = null;
+      }
+    });
+
+    lightboxStage.addEventListener("pointermove", (e) => {
+      if (!lightboxPointers.has(e.pointerId)) return;
+      lightboxPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (lightboxPointers.size >= 2 && lightboxPinchStart) {
+        const dist = pointerDistance();
+        const ratio = dist / lightboxPinchStart.dist;
+        const nextScale = Math.min(LIGHTBOX_MAX_SCALE, Math.max(1, lightboxPinchStart.scale * ratio));
+        const mid = pointerMid();
+        const effRatio = nextScale / (lightboxPinchStart.scale || 1);
+        lightboxScale = nextScale;
+        lightboxX = lightboxPinchStart.anchorX - (lightboxPinchStart.anchorX - lightboxPinchStart.x) * effRatio + (mid.x - lightboxPinchStart.midX);
+        lightboxY = lightboxPinchStart.anchorY - (lightboxPinchStart.anchorY - lightboxPinchStart.y) * effRatio + (mid.y - lightboxPinchStart.midY);
+        if (lightboxScale <= 1.001) {
+          lightboxScale = 1;
+          lightboxX = 0;
+          lightboxY = 0;
+        }
+        clampLightboxPan();
+        applyLightboxTransform(false);
+        return;
+      }
+
+      if (lightboxScale > 1.001 && lightboxPanStart) {
+        lightboxX = lightboxPanStart.tx + (e.clientX - lightboxPanStart.x);
+        lightboxY = lightboxPanStart.ty + (e.clientY - lightboxPanStart.y);
+        clampLightboxPan();
+        applyLightboxTransform(false);
+      }
+    });
+
+    function endLightboxPointer(e) {
+      if (!lightboxPointers.has(e.pointerId)) return;
+      const wasSingle = lightboxPointers.size === 1;
+      const start = lightboxSwipeStart;
+      lightboxPointers.delete(e.pointerId);
+
+      if (lightboxPointers.size === 0) {
+        if (wasSingle && start) {
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          const dt = Date.now() - start.t;
+          const isTap = Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 400;
+
+          if (lightboxScale <= 1.001 && Math.abs(dx) >= LIGHTBOX_SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            if (dx < 0) showNextPhoto();
+            else showPrevPhoto();
+          } else if (isTap) {
+            const now = Date.now();
+            if (now - lightboxLastTapAt < 340 && Math.hypot(e.clientX - lightboxLastTapX, e.clientY - lightboxLastTapY) < 48) {
+              if (lightboxScale > 1.001) resetLightboxZoom();
+              else zoomLightboxAt(LIGHTBOX_DOUBLE_TAP_SCALE, e.clientX, e.clientY);
+              lightboxLastTapAt = 0;
+            } else {
+              lightboxLastTapAt = now;
+              lightboxLastTapX = e.clientX;
+              lightboxLastTapY = e.clientY;
+            }
+          }
+        }
+
+        if (lightboxScale <= 1.001) resetLightboxZoom();
+        else {
+          clampLightboxPan();
+          applyLightboxTransform();
+        }
+        lightboxPanStart = null;
+        lightboxSwipeStart = null;
+        lightboxPinchStart = null;
+      } else if (lightboxPointers.size === 1) {
+        const remaining = Array.from(lightboxPointers.values())[0];
+        lightboxPanStart = { x: remaining.x, y: remaining.y, tx: lightboxX, ty: lightboxY };
+        lightboxSwipeStart = null;
+        lightboxPinchStart = null;
+        if (lightboxScale <= 1.001) resetLightboxZoom();
+      }
+    }
+
+    lightboxStage.addEventListener("pointerup", endLightboxPointer);
+    lightboxStage.addEventListener("pointercancel", endLightboxPointer);
+    lightboxStage.addEventListener(
+      "wheel",
+      (e) => {
+        if (photoLightbox.classList.contains("hidden")) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        zoomLightboxAt(lightboxScale * factor, e.clientX, e.clientY);
+      },
+      { passive: false }
+    );
+
+    document.addEventListener("keydown", (e) => {
+      if (photoLightbox.classList.contains("hidden")) return;
+      if (e.key === "Escape") closePhotoLightbox();
+      else if (e.key === "ArrowLeft") showNextPhoto();
+      else if (e.key === "ArrowRight") showPrevPhoto();
+    });
+
     closeLightboxBtn.addEventListener("click", closePhotoLightbox);
     photoLightbox.addEventListener("click", (e) => {
       if (e.target === photoLightbox) closePhotoLightbox();
     });
 
-    function renderPhotos() {
-      navPhotosBadge.textContent = photos.length;
+    // قائمة الصور المفلترة بنفس الترتيب المعروض في الشبكة (الأحدث أولًا)
+    function getFilteredPhotos() {
       const query = photoSearchInput.value.trim().toLowerCase();
       const flr = filterPhotoFloor.value;
       const prt = filterPhotoPart.value;
       const sys = filterPhotoSystem.value;
 
-      const hasFilter = query !== "" || flr !== "" || prt !== "" || sys !== "";
-      resetPhotoFiltersBtn.classList.toggle("hidden", !hasFilter);
-
       const sorted = [...photos].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      const filtered = sorted.filter(p => {
+      return sorted.filter(p => {
         if (flr && !(p.floors || []).includes(flr)) return false;
         if (prt && !(p.parts || []).includes(prt)) return false;
         if (sys && !(p.systems || []).includes(sys)) return false;
@@ -2730,6 +3038,19 @@
         }
         return true;
       });
+    }
+
+    function renderPhotos() {
+      navPhotosBadge.textContent = photos.length;
+
+      const hasFilter =
+        photoSearchInput.value.trim() !== "" ||
+        filterPhotoFloor.value !== "" ||
+        filterPhotoPart.value !== "" ||
+        filterPhotoSystem.value !== "";
+      resetPhotoFiltersBtn.classList.toggle("hidden", !hasFilter);
+
+      const filtered = getFilteredPhotos();
 
       photosVisibleLabel.textContent = `عرض ${filtered.length} من ${photos.length} صورة`;
       photosGrid.innerHTML = "";
@@ -2760,7 +3081,7 @@
           imgEl.onload = () => URL.revokeObjectURL(thumbUrl);
           imgBtn.appendChild(imgEl);
         }
-        imgBtn.addEventListener("click", () => openPhotoLightbox(photo));
+        imgBtn.addEventListener("click", () => openPhotoLightbox(photo, filtered));
         card.appendChild(imgBtn);
 
         const body = document.createElement("div");
